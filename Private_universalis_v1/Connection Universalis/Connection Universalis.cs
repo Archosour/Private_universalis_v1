@@ -5,17 +5,11 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Private_universalis_v1
 {
     public partial class Main_Window
     {
-
-        Dictionary<int, List<Listing>> Listings = new();
-        Dictionary<int, List<Listing>> Items = new();
-
         private ClientWebSocket ws;
         private CancellationTokenSource cts;
 
@@ -36,7 +30,7 @@ namespace Private_universalis_v1
                 var subscribeMessage = new BsonDocument
                 {
                     { "event", "subscribe" },
-                    { "channel", "listings/add{world=36}" }
+                    { "channel", "listings/add{world=36}" } // Lich only
                 };
 
                 byte[] data = subscribeMessage.ToBson();
@@ -112,6 +106,8 @@ namespace Private_universalis_v1
                         ms.ToArray()
                     );
 
+                    Parse_incomming_message(message);
+
                     LogMessage(message.ToJson());
                 }
                 else if (result.MessageType == WebSocketMessageType.Text)
@@ -121,100 +117,27 @@ namespace Private_universalis_v1
             }
         }
 
-        private void Handle_items(Root_Listings listings)
+        private void Parse_incomming_message(BsonDocument Message)
         {
+            string JSON_string = Message.ToJson();
+
             try
             {
-                Handle_lisings(listings);
-
-                int Item_id = listings.world;
-
-                if (Items.TryGetValue(Item_id, out List<Listing> Current_list) == false)
-                    Items.Add(Item_id, listings.listings);
-                else
-                {
-                    List<Listing> Incomming = listings.listings;
-
-                    List<Listing> New_list = Current_list.Concat(Incomming)
-                        .GroupBy(x => x.listingID)
-                        .Select(g => g.First())
-                        .ToList();
-
-                    Items[Item_id] = New_list;
-                }
-            }
-            catch { }
-            finally
-            {
-                foreach (var Per_world in Items)
-                {
-                    foreach (var item in Per_world.Value)
-                    {
-                        if (!displayedItems.Any(x => x.item_id == item.itemID))
-                        {
-                            displayedItems.Add(new() { item_id = item.itemID, listings = new() { item }, Names = Translations.Data[item.itemID] });
-                        }
-                    }
-                }
-            }
-        }
-
-        private void Handle_lisings(Root_Listings listings)
-        {
-            try
-            {
-                int World = listings.world;
-
-                if (Listings.TryGetValue(World, out List<Listing> Current_list) == false)
-                    Listings.Add(World, listings.listings);
-                else
-                {
-                    List<Listing> Incomming = listings.listings;
-
-                    List<Listing> New_list = Current_list.Concat(Incomming)
-                        .GroupBy(x => x.listingID)
-                        .Select(g => g.First())
-                        .ToList();
-
-                    Listings[World] = New_list;
-                }
-            }
-            catch { }
-            finally
-            {
-                foreach (var Per_world in Listings)
-                {
-                    foreach (var item in Per_world.Value)
-                    {
-                        if (!displayedListings.Any(x => x.listingID == item.listingID))
-                        {
-                            displayedListings.Add(item);
-                        }
-                    }
-                }
-            }
-        }
-
-        private void LogMessage(string message)
-        {
-            try
-            {
-                Root_Listings listings = Newtonsoft.Json.JsonConvert.DeserializeObject<Root_Listings>(message);
+                Root_Listings listings = Newtonsoft.Json.JsonConvert.DeserializeObject<Root_Listings>(JSON_string);
 
                 foreach (var item in listings.listings)
                 {
                     item.itemID = listings.item;
                 }
 
-                Handle_lisings(listings);
                 Handle_items(listings);
+                Handle_lisings(listings);
             }
             catch { }
-            finally
-            {
+        }
 
-            }
-
+        private void LogMessage(string message)
+        {
             if (rtbMessages.InvokeRequired)
             {
                 rtbMessages.Invoke(new Action(() => LogMessage(message)));

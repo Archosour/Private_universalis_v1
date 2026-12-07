@@ -69,6 +69,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Base Classes.cs" />
+    <Compile Include="Connection Universalis\Convert data to application.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Connection Universalis\Connection Universalis.cs">
       <SubType>Form</SubType>
     </Compile>
