@@ -1,10 +1,30 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
+        private void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            var row = Items_Grid.Rows[e.RowIndex];
+            int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
+
+            List<Listing> Listings = Stored_items_by_id[Item_id].listings;
+
+            displayedListings.Clear();
+
+            foreach (var item in Listings)
+            {
+                if (!displayedListings.Any(x => x.listingID == item.listingID))
+                {
+                    displayedListings.Add(item);
+                }
+            }
+        }
+
         private async void btnConnect_Click(object sender, EventArgs e)
         {
             btnConnect.Enabled = false;

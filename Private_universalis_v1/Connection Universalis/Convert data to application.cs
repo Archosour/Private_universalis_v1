@@ -53,6 +53,12 @@ namespace Private_universalis_v1
             {
                 int World = listings.world;
 
+                foreach (var item in listings.listings)
+                {
+                    item.itemID = listings.item;
+                    item.worldID = listings.world;
+                }
+
                 if (Stored_listings_per_world.TryGetValue(World, out List<Listing> Current_list) == false)
                     Stored_listings_per_world.Add(World, listings.listings);
                 else

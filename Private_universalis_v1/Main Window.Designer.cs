@@ -84,7 +84,7 @@
             // 
             this.Listings_Grid.AllowUserToAddRows = false;
             this.Listings_Grid.AllowUserToDeleteRows = false;
-            this.Listings_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.Listings_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.Listings_Grid.Location = new System.Drawing.Point(625, 356);
             this.Listings_Grid.Name = "Listings_Grid";
             this.Listings_Grid.RowHeadersVisible = false;
@@ -95,7 +95,7 @@
             // 
             this.Sales_Grid.AllowUserToAddRows = false;
             this.Sales_Grid.AllowUserToDeleteRows = false;
-            this.Sales_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.Sales_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.Sales_Grid.Location = new System.Drawing.Point(1124, 356);
             this.Sales_Grid.Name = "Sales_Grid";
             this.Sales_Grid.RowHeadersVisible = false;

@@ -14,8 +14,10 @@ namespace Private_universalis_v1
         public int quantity { get; set; }
         public int stainID { get; set; }
 
-        [DataGridColumn(Header = "World", Width = 50, Visible = true)]
-        public object worldName { get; set; } = "-Lich-";
+        [DataGridColumn(Header = "World", Width = 75, Visible = true)]
+        public object worldName { get; set; }
+
+        [DataGridColumn(Header = "World id", Width = 50, Visible = true)]
         public object worldID { get; set; }
         public string creatorName { get; set; }
         public object creatorID { get; set; }
@@ -54,10 +56,10 @@ namespace Private_universalis_v1
         [DataGridColumn(Header = "Item id", Width = 50, Visible = true)]
         public int item_id { get; set; }
 
-        [DataGridColumn(Header = "Listings", Width = 100, Visible = false)]
+        [DataGridColumn(Header = "Listings", Width = 100)]
         public List<Listing> listings { get; set; }
 
-        [DataGridColumn(Header = "Names", Width = 100, Visible = false)]
+        [DataGridColumn(Header = "Names", Width = 100)]
         public Translation Names { get; set; }
 
         [DataGridColumn(Header = "Name", Width = 300, Visible = true)]
@@ -72,7 +74,7 @@ namespace Private_universalis_v1
         [DataGridColumn(Header = "Lowest", Width = 50, Visible = true)]
         public int Lowest { get => Get_lowest(); }
 
-        [DataGridColumn(Header = "Total", Width = 50, Visible = false)]
+        [DataGridColumn(Header = "Total", Width = 50)]
         public int Total { get => Get_total(); }
 
         [DataGridColumn(Header = "Avarage", Width = 50, Visible = true)]

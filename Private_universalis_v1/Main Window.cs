@@ -1,9 +1,7 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
-using System.Collections.Generic;
 
 namespace Private_universalis_v1
 {
@@ -44,7 +42,7 @@ namespace Private_universalis_v1
             {
                 var attribute = property.GetCustomAttribute<DataGridColumnAttribute>();
 
-                if (attribute == null || !attribute.Visible)
+                if (attribute == null || attribute.Visible == null || attribute.Visible == false)
                     continue;
 
                 var column = new DataGridViewTextBoxColumn
@@ -78,24 +76,6 @@ namespace Private_universalis_v1
                 if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
                 {
                     displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
-                }
-            }
-        }
-
-        private void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
-            var row = Items_Grid.Rows[e.RowIndex];
-            int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
-
-            List<Listing> Listings = Stored_items_by_id[Item_id].listings;
-
-            displayedListings.Clear();
-
-            foreach (var item in Listings)
-            {
-                if (!displayedListings.Any(x => x.listingID == item.listingID))
-                {
-                    displayedListings.Add(item);
                 }
             }
         }
