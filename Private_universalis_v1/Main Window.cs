@@ -3,6 +3,7 @@ using System.Windows.Forms;
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
+using System.Collections.Generic;
 
 namespace Private_universalis_v1
 {
@@ -25,10 +26,11 @@ namespace Private_universalis_v1
 
             Items_Grid.Columns.Clear();
 
-            //Items_Grid.DataSource = displayedListings;
+            Listings_Grid.DataSource = displayedListings;
             Items_Grid.DataSource = displayedItems;
 
             GenerateColumns<Item_on_sale>(Items_Grid);
+            GenerateColumns<Listing>(Listings_Grid);
         }
 
         public static void GenerateColumns<T>(DataGridView dataGridView)
@@ -76,6 +78,24 @@ namespace Private_universalis_v1
                 if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
                 {
                     displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
+                }
+            }
+        }
+
+        private void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        {
+            var row = Items_Grid.Rows[e.RowIndex];
+            int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
+
+            List<Listing> Listings = Stored_items_by_id[Item_id].listings;
+
+            displayedListings.Clear();
+
+            foreach (var item in Listings)
+            {
+                if (!displayedListings.Any(x => x.listingID == item.listingID))
+                {
+                    displayedListings.Add(item);
                 }
             }
         }

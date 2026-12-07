@@ -54,7 +54,7 @@
             this.btnConnect.Name = "btnConnect";
             this.btnConnect.Size = new System.Drawing.Size(75, 23);
             this.btnConnect.TabIndex = 1;
-            this.btnConnect.Text = "button1";
+            this.btnConnect.Text = "Connect";
             this.btnConnect.UseVisualStyleBackColor = true;
             this.btnConnect.Click += new System.EventHandler(this.btnConnect_Click);
             // 
@@ -64,7 +64,7 @@
             this.btnDisconnect.Name = "btnDisconnect";
             this.btnDisconnect.Size = new System.Drawing.Size(75, 23);
             this.btnDisconnect.TabIndex = 2;
-            this.btnDisconnect.Text = "button2";
+            this.btnDisconnect.Text = "Disconnect";
             this.btnDisconnect.UseVisualStyleBackColor = true;
             this.btnDisconnect.Click += new System.EventHandler(this.btnDisconnect_Click);
             // 
@@ -78,20 +78,27 @@
             this.Items_Grid.RowHeadersVisible = false;
             this.Items_Grid.Size = new System.Drawing.Size(607, 715);
             this.Items_Grid.TabIndex = 3;
+            this.Items_Grid.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.Items_Grid_CellContentClick);
             // 
             // Listings_Grid
             // 
+            this.Listings_Grid.AllowUserToAddRows = false;
+            this.Listings_Grid.AllowUserToDeleteRows = false;
             this.Listings_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.Listings_Grid.Location = new System.Drawing.Point(625, 356);
             this.Listings_Grid.Name = "Listings_Grid";
+            this.Listings_Grid.RowHeadersVisible = false;
             this.Listings_Grid.Size = new System.Drawing.Size(493, 715);
             this.Listings_Grid.TabIndex = 4;
             // 
             // Sales_Grid
             // 
+            this.Sales_Grid.AllowUserToAddRows = false;
+            this.Sales_Grid.AllowUserToDeleteRows = false;
             this.Sales_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.Sales_Grid.Location = new System.Drawing.Point(1124, 356);
             this.Sales_Grid.Name = "Sales_Grid";
+            this.Sales_Grid.RowHeadersVisible = false;
             this.Sales_Grid.Size = new System.Drawing.Size(456, 715);
             this.Sales_Grid.TabIndex = 5;
             // 

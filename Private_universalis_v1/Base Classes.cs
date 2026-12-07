@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace Private_universalis_v1
 {
@@ -10,13 +6,21 @@ namespace Private_universalis_v1
     public class Listing
     {
         public int lastReviewTime { get; set; }
+
+        [DataGridColumn(Header = "Price", Width = 50, Visible = true)]
         public int pricePerUnit { get; set; }
+
+        [DataGridColumn(Header = "Amount", Width = 50, Visible = true)]
         public int quantity { get; set; }
         public int stainID { get; set; }
-        public object worldName { get; set; }
+
+        [DataGridColumn(Header = "World", Width = 50, Visible = true)]
+        public object worldName { get; set; } = "-Lich-";
         public object worldID { get; set; }
         public string creatorName { get; set; }
         public object creatorID { get; set; }
+
+        [DataGridColumn(Header = "HQ", Width = 50, Visible = true)]
         public bool hq { get; set; }
         public bool isCrafted { get; set; }
         public string listingID { get; set; }
@@ -24,10 +28,16 @@ namespace Private_universalis_v1
         public bool onMannequin { get; set; }
         public int retainerCity { get; set; }
         public string retainerID { get; set; }
+
+        [DataGridColumn(Header = "Retainer", Width = 150, Visible = true)]
         public string retainerName { get; set; }
         public object sellerID { get; set; }
+
+        [DataGridColumn(Header = "Total", Width = 50, Visible = true)]
         public int total { get; set; }
         public int tax { get; set; }
+
+        [DataGridColumn(Header = "Item id", Width = 50, Visible = true)]
         public int itemID { get; set; }
     }
 
