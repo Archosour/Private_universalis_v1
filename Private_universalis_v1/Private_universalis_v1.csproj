@@ -75,6 +75,10 @@
     <Compile Include="Connection Universalis\Connection Universalis.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Custom attributes.cs" />
+    <Compile Include="Event handle.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Main Window.cs">
       <SubType>Form</SubType>
     </Compile>

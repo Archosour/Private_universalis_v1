@@ -1,12 +1,14 @@
 ﻿using System;
 using System.Windows.Forms;
 using System.ComponentModel;
+using System.Linq;
+using System.Reflection;
 
 namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
-        private BindingList<Item> displayedItems = new();
+        private BindingList<Item_on_sale> displayedItems = new();
         private BindingList<Listing> displayedListings = new();
 
 
@@ -26,47 +28,56 @@ namespace Private_universalis_v1
             //Items_Grid.DataSource = displayedListings;
             Items_Grid.DataSource = displayedItems;
 
-            Items_Grid.Columns[nameof(Item.Names)].Visible = false;
-            Items_Grid.Columns[nameof(Item.name)].Width = 300;
-            Items_Grid.Columns[nameof(Item.item_id)].Width = 50;
-
+            GenerateColumns<Item_on_sale>(Items_Grid);
         }
 
-        private async void btnConnect_Click(object sender, EventArgs e)
+        public static void GenerateColumns<T>(DataGridView dataGridView)
         {
-            btnConnect.Enabled = false;
+            dataGridView.Columns.Clear();
+            dataGridView.AutoGenerateColumns = false;
 
-            try
+            var properties = typeof(T).GetProperties();
+
+            foreach (var property in properties)
             {
-                await ConnectWebSocket();
-            }
-            finally
-            {
-                btnConnect.Enabled = true;
+                var attribute = property.GetCustomAttribute<DataGridColumnAttribute>();
+
+                if (attribute == null || !attribute.Visible)
+                    continue;
+
+                var column = new DataGridViewTextBoxColumn
+                {
+                    Name = property.Name,
+                    HeaderText = string.IsNullOrEmpty(attribute.Header)
+                        ? property.Name
+                        : attribute.Header,
+
+                    DataPropertyName = property.Name,
+                    AutoSizeMode = DataGridViewAutoSizeColumnMode.None
+                };
+
+                if (attribute.Width > 0)
+                {
+                    column.Width = attribute.Width;
+                }
+                else
+                {
+                    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+                }
+
+                dataGridView.Columns.Add(column);
             }
         }
 
-        private async void btnDisconnect_Click(object sender, EventArgs e)
+        private void Update_item_grid()
         {
-            if (ws == null)
-                return;
-
-            try
+            foreach(var item in Stored_items_by_id)
             {
-                // Stop the receive loop
-                cts?.Cancel();
-
-                // Don't call CloseOutputAsync here.
-                // The connection may already have been closed by the server.
-
-                LogMessage("Disconnecting...");
-            }
-            catch (Exception ex)
-            {
-                LogMessage("Disconnect error: " + ex.Message);
+                if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
+                {
+                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
+                }
             }
         }
     }
-
-
 }

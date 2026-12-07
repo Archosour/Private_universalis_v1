@@ -24,7 +24,7 @@ namespace Private_universalis_v1
                     item.itemID = Incomming_listings.item;
                 }
 
-                int Item_id = Incomming_listings.world;
+                int Item_id = Incomming_listings.item;
 
                 if (Stored_items_by_id.TryGetValue(Item_id, out Item Current_item) == false)
                     Stored_items_by_id.Add(Item_id, new() { item_id = Item_id, listings = Incomming_listings.listings, Names = Translations.Data[Item_id] } );
@@ -41,19 +41,10 @@ namespace Private_universalis_v1
                 }
             }
             catch { }
-            //finally
-            //{
-            //    foreach (var Per_world in Stored_items_by_id)
-            //    {
-            //        foreach (var item in Per_world.Value)
-            //        {
-            //            if (!displayedItems.Any(x => x.item_id == item.itemID))
-            //            {
-            //                displayedItems.Add(new() { item_id = item.itemID, listings = new() { item }, Names = Translations.Data[item.itemID] });
-            //            }
-            //        }
-            //    }
-            //}
+            finally
+            {
+                Update_item_grid();
+            }
         }
 
         private void Handle_lisings(Root_Listings listings)

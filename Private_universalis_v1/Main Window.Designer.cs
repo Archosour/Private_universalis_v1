@@ -44,7 +44,7 @@
             this.rtbMessages.Location = new System.Drawing.Point(1586, 356);
             this.rtbMessages.MaxLength = 5000;
             this.rtbMessages.Name = "rtbMessages";
-            this.rtbMessages.Size = new System.Drawing.Size(409, 715);
+            this.rtbMessages.Size = new System.Drawing.Size(182, 715);
             this.rtbMessages.TabIndex = 0;
             this.rtbMessages.Text = "";
             // 
@@ -72,7 +72,7 @@
             // 
             this.Items_Grid.AllowUserToAddRows = false;
             this.Items_Grid.AllowUserToDeleteRows = false;
-            this.Items_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
+            this.Items_Grid.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             this.Items_Grid.Location = new System.Drawing.Point(12, 356);
             this.Items_Grid.Name = "Items_Grid";
             this.Items_Grid.RowHeadersVisible = false;
@@ -95,7 +95,7 @@
             this.Sales_Grid.Size = new System.Drawing.Size(456, 715);
             this.Sales_Grid.TabIndex = 5;
             // 
-            // Form1
+            // Main_Window
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
@@ -106,7 +106,7 @@
             this.Controls.Add(this.btnDisconnect);
             this.Controls.Add(this.btnConnect);
             this.Controls.Add(this.rtbMessages);
-            this.Name = "Form1";
+            this.Name = "Main_Window";
             this.Text = "Form1";
             ((System.ComponentModel.ISupportInitialize)(this.Items_Grid)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).EndInit();
