@@ -124,4 +124,44 @@ namespace Private_universalis_v1
         }
     }
 
+    public class RecentHistory
+    {
+        public bool hq { get; set; }
+        public int pricePerUnit { get; set; }
+        public int quantity { get; set; }
+        public int timestamp { get; set; }
+        public bool onMannequin { get; set; }
+        public string buyerName { get; set; }
+        public int total { get; set; }
+    }
+
+    public class Get_Listing_root
+    {
+        public int itemID { get; set; }
+        public int worldID { get; set; }
+        public long lastUploadTime { get; set; }
+        public List<Listing> listings { get; set; }
+        public List<RecentHistory> recentHistory { get; set; }
+        public double currentAveragePrice { get; set; }
+        public double currentAveragePriceNQ { get; set; }
+        public double currentAveragePriceHQ { get; set; }
+        public double regularSaleVelocity { get; set; }
+        public double nqSaleVelocity { get; set; }
+        public double hqSaleVelocity { get; set; }
+        public double averagePrice { get; set; }
+        public double averagePriceNQ { get; set; }
+        public double averagePriceHQ { get; set; }
+        public int minPrice { get; set; }
+        public int minPriceNQ { get; set; }
+        public int minPriceHQ { get; set; }
+        public int maxPrice { get; set; }
+        public int maxPriceNQ { get; set; }
+        public int maxPriceHQ { get; set; }
+        public string worldName { get; set; }
+        public int listingsCount { get; set; }
+        public int recentHistoryCount { get; set; }
+        public int unitsForSale { get; set; }
+        public int unitsSold { get; set; }
+        public bool hasData { get; set; }
+    }
 }

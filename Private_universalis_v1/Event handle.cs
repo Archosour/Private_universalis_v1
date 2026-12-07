@@ -7,16 +7,31 @@ namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
-        private void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private async void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
+                return;
+
             var row = Items_Grid.Rows[e.RowIndex];
+
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
             List<Listing> Listings = Stored_items_by_id[Item_id].listings;
 
+            // Asynchronous GET request
+            List<Listing> Listings_request = await Get_listings("lich", Item_id);
+
             displayedListings.Clear();
 
             foreach (var item in Listings)
+            {
+                if (!displayedListings.Any(x => x.listingID == item.listingID))
+                {
+                    displayedListings.Add(item);
+                }
+            }
+
+            foreach (var item in Listings_request)
             {
                 if (!displayedListings.Any(x => x.listingID == item.listingID))
                 {

@@ -26,17 +26,21 @@ namespace Private_universalis_v1
             try
             {
                 HttpResponseMessage response =
-                    await _client.GetAsync(url);
+                    await _client.GetAsync(url, HttpCompletionOption.ResponseContentRead);
 
                 response.EnsureSuccessStatusCode();
 
-                string json =
-                    await response.Content.ReadAsStringAsync();
+                string json = await response.Content.ReadAsStringAsync();
 
                 return JsonSerializer.Deserialize<T>(
                     json,
                     _jsonOptions
                 );
+            }
+            catch (TaskCanceledException ex)
+            {
+                Console.WriteLine($"Request timed out or was cancelled: {ex.Message}");
+                return default;
             }
             catch (HttpRequestException ex)
             {
