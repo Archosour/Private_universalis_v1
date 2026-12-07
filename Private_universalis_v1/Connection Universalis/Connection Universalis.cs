@@ -5,43 +5,16 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 using System.Collections.Generic;
 using System.Linq;
-using System.ComponentModel;
 
 namespace Private_universalis_v1
 {
-    public partial class Form1 : Form
+    public partial class Main_Window
     {
-        private BindingList<Item> displayedItems = new();
-        private BindingList<Listing> displayedListings = new();
 
         Dictionary<int, List<Listing>> Listings = new();
         Dictionary<int, List<Listing>> Items = new();
-
-        private static class Names
-        {
-            public static string Name = "Name";
-            public static string Id = "Id";
-            public static string World = "World";
-        }
-
-        public Form1()
-        {
-            InitializeComponent();
-
-            Items_Grid.Columns.Clear();
-
-            //Items_Grid.DataSource = displayedListings;
-            Items_Grid.DataSource = displayedItems;
-
-            Items_Grid.Columns[nameof(Item.Names)].Visible = false;
-            Items_Grid.Columns[nameof(Item.name)].Width = 300;
-            Items_Grid.Columns[nameof(Item.item_id)].Width = 50;
-
-        }
-
 
         private ClientWebSocket ws;
         private CancellationTokenSource cts;
@@ -252,42 +225,5 @@ namespace Private_universalis_v1
                 $"[{DateTime.Now:HH:mm:ss}] Listing recieved \r\n"
             );
         }
-
-        private async void btnConnect_Click(object sender, EventArgs e)
-        {
-            btnConnect.Enabled = false;
-
-            try
-            {
-                await ConnectWebSocket();
-            }
-            finally
-            {
-                btnConnect.Enabled = true;
-            }
-        }
-
-        private async void btnDisconnect_Click(object sender, EventArgs e)
-        {
-            if (ws == null)
-                return;
-
-            try
-            {
-                // Stop the receive loop
-                cts?.Cancel();
-
-                // Don't call CloseOutputAsync here.
-                // The connection may already have been closed by the server.
-
-                LogMessage("Disconnecting...");
-            }
-            catch (Exception ex)
-            {
-                LogMessage("Disconnect error: " + ex.Message);
-            }
-        }
     }
-
-
 }

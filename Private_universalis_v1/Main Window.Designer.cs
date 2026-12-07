@@ -1,6 +1,6 @@
 ﻿namespace Private_universalis_v1
 {
-    partial class Form1
+    partial class Main_Window
     {
         /// <summary>
         /// Required designer variable.
