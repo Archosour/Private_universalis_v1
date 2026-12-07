@@ -1,0 +1,32 @@
+﻿using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace Private_universalis_v1
+{
+    public class ApiClient
+    {
+        private readonly HttpClient _client;
+
+        private readonly JsonSerializerOptions _jsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        public ApiClient(HttpClient client)
+        {
+            _client = client;
+        }
+
+        public async Task<T> GetAsync<T>(string url)
+        {
+            HttpResponseMessage response = await _client.GetAsync(url);
+
+            response.EnsureSuccessStatusCode();
+
+            string json = await response.Content.ReadAsStringAsync();
+
+            return JsonSerializer.Deserialize<T>(json, _jsonOptions);
+        }
+    }
+}
