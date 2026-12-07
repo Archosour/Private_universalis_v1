@@ -1,6 +1,9 @@
-﻿using System.Net.Http;
+﻿using System;
+using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+
+#nullable enable
 
 namespace Private_universalis_v1
 {
@@ -18,15 +21,35 @@ namespace Private_universalis_v1
             _client = client;
         }
 
-        public async Task<T> GetAsync<T>(string url)
+        public async Task<T?> GetAsync<T>(string url)
         {
-            HttpResponseMessage response = await _client.GetAsync(url);
+            try
+            {
+                HttpResponseMessage response =
+                    await _client.GetAsync(url);
 
-            response.EnsureSuccessStatusCode();
+                response.EnsureSuccessStatusCode();
 
-            string json = await response.Content.ReadAsStringAsync();
+                string json =
+                    await response.Content.ReadAsStringAsync();
 
-            return JsonSerializer.Deserialize<T>(json, _jsonOptions);
+                return JsonSerializer.Deserialize<T>(
+                    json,
+                    _jsonOptions
+                );
+            }
+            catch (HttpRequestException ex)
+            {
+                Console.WriteLine($"HTTP error: {ex.Message}");
+                return default;
+            }
+            catch (JsonException ex)
+            {
+                Console.WriteLine($"JSON parsing error: {ex.Message}");
+                return default;
+            }
         }
     }
+
+
 }
