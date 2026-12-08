@@ -29,15 +29,23 @@ namespace Private_universalis_v1
             Items_Grid.DataSource = displayedItems;
             Sales_Grid.DataSource = displayedHistory;
 
-            GenerateColumns<Item_on_sale>(Items_Grid);
-            GenerateColumns<Listing>(Listings_Grid);
-            GenerateColumns<RecentHistory>(Sales_Grid);
+            Setup_datagrid<Item_on_sale>(Items_Grid);
+            Setup_datagrid<Listing>(Listings_Grid);
+            Setup_datagrid<RecentHistory>(Sales_Grid);
         }
 
-        public static void GenerateColumns<T>(DataGridView dataGridView)
+        public static void Setup_datagrid<T>(DataGridView dataGridView)
         {
             dataGridView.Columns.Clear();
             dataGridView.AutoGenerateColumns = false;
+
+            typeof(DataGridView).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dataGridView, true);
+
+            dataGridView.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
+            dataGridView.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
+            dataGridView.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
+            dataGridView.AllowUserToResizeRows = false;
+            dataGridView.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
 
             var properties = typeof(T).GetProperties();
 

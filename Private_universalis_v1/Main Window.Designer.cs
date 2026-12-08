@@ -76,6 +76,7 @@
             this.Items_Grid.Location = new System.Drawing.Point(12, 356);
             this.Items_Grid.Name = "Items_Grid";
             this.Items_Grid.RowHeadersVisible = false;
+            this.Items_Grid.RowHeadersWidthSizeMode = System.Windows.Forms.DataGridViewRowHeadersWidthSizeMode.DisableResizing;
             this.Items_Grid.Size = new System.Drawing.Size(607, 715);
             this.Items_Grid.TabIndex = 3;
             this.Items_Grid.CellContentClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.Items_Grid_CellContentClick);
