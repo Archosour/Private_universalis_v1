@@ -31,6 +31,7 @@ namespace Private_universalis_v1
 
             GenerateColumns<Item_on_sale>(Items_Grid);
             GenerateColumns<Listing>(Listings_Grid);
+            GenerateColumns<RecentHistory>(Sales_Grid);
         }
 
         public static void GenerateColumns<T>(DataGridView dataGridView)

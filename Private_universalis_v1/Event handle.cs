@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -19,37 +20,46 @@ namespace Private_universalis_v1
             List<Listing> Listings = Stored_items_by_id[Item_id].listings;
 
             // Asynchronous GET request
-            var Response = await Get_listings("lich", Item_id);
 
-            List<Listing> Listings_request = Response.Listings;
-            List<RecentHistory> Recent_sales_request = Response.Historical_sales;
-
-            displayedListings.Clear();
-            displayedHistory.Clear();
-
-            foreach (var item in Listings)
+            try
             {
-                if (!displayedListings.Any(x => x.listingID == item.listingID))
+                var Response = await Get_listings("lich", Item_id);
+
+                List<Listing> Listings_request = Response.Listings;
+                List<RecentHistory> Recent_sales_request = Response.Historical_sales;
+
+                displayedListings.Clear();
+                displayedHistory.Clear();
+
+                foreach (var item in Listings)
                 {
-                    displayedListings.Add(item);
+                    if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    {
+                        displayedListings.Add(item);
+                    }
+                }
+
+                foreach (var item in Listings_request)
+                {
+                    if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    {
+                        displayedListings.Add(item);
+                    }
+                }
+
+                foreach (var item in Recent_sales_request)
+                {
+                    if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
+                    {
+                        displayedHistory.Add(item);
+                    }
                 }
             }
-
-            foreach (var item in Listings_request)
+            catch (Exception ex)
             {
-                if (!displayedListings.Any(x => x.listingID == item.listingID))
-                {
-                    displayedListings.Add(item);
-                }
+                Debug.WriteLine(ex);
             }
-
-            foreach (var item in Recent_sales_request)
-            {
-                if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
-                {
-                    displayedHistory.Add(item);
-                }
-            }
+            
         }
 
         private async void btnConnect_Click(object sender, EventArgs e)

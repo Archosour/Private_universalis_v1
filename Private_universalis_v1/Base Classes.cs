@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Private_universalis_v1
 {
@@ -14,7 +15,7 @@ namespace Private_universalis_v1
         public int quantity { get; set; }
         public int stainID { get; set; }
 
-        [DataGridColumn(Header = "World", Width = 75, Visible = true)]
+        //[DataGridColumn(Header = "World", Width = 75, Visible = true)]
         public object worldName { get; set; }
 
         [DataGridColumn(Header = "World id", Width = 50, Visible = true)]
@@ -126,12 +127,23 @@ namespace Private_universalis_v1
 
     public class RecentHistory
     {
+        [DataGridColumn(Header = "HQ", Width = 30, Visible = true)]
         public bool hq { get; set; }
+
+        [DataGridColumn(Header = "Each", Width = 50, Visible = true)]
         public int pricePerUnit { get; set; }
+
+        [DataGridColumn(Header = "Quantity", Width = 50, Visible = true)]
         public int quantity { get; set; }
+
+        [DataGridColumn(Header = "Timestamp", Width = 100, Visible = true)]
         public int timestamp { get; set; }
         public bool onMannequin { get; set; }
+
+        [DataGridColumn(Header = "Buyer", Width = 100, Visible = true)]
         public string buyerName { get; set; }
+
+        [DataGridColumn(Header = "Total", Width = 60, Visible = true)]
         public int total { get; set; }
     }
 
