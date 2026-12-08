@@ -26,21 +26,27 @@ namespace Private_universalis_v1
 
                 LogMessage("Connection opened.");
 
-                // Subscribe to listings/add
-                var subscribeMessage = new BsonDocument
+                var channels = new[]
                 {
-                    { "event", "subscribe" },
-                    { "channel", "listings/add{world=36}" } // Lich only
+                    "listings/add{world=36}",
+                    "sales/add{world=36}"
                 };
 
-                byte[] data = subscribeMessage.ToBson();
+                foreach (var channel in channels)
+                {
+                    var subscribeMessage = new BsonDocument
+                    {
+                        { "event", "subscribe" },
+                        { "channel", channel }
+                    };
 
-                await ws.SendAsync(
-                    new ArraySegment<byte>(data),
-                    WebSocketMessageType.Binary,
-                    true,
-                    cts.Token
-                );
+                    await ws.SendAsync(
+                        new ArraySegment<byte>(subscribeMessage.ToBson()),
+                        WebSocketMessageType.Binary,
+                        true,
+                        cts.Token
+                    );
+                }
 
                 // Start receiving messages
                 await ReceiveMessages();
@@ -118,6 +124,43 @@ namespace Private_universalis_v1
         }
 
         private void Parse_incomming_message(BsonDocument Message)
+        {
+            string eventType = Message.GetValue("event", "").AsString;
+
+            switch (eventType)
+            {
+                case "listings/add":
+                    Handle_listing_message(Message);
+                    break;
+
+                case "sales/add":
+                    Handle_sales_message(Message);
+                    break;
+            }
+        }
+
+        private void Handle_sales_message(BsonDocument Message)
+        {
+            string JSON_string = Message.ToJson();
+
+            try
+            {
+                Root_Sales sales = Newtonsoft.Json.JsonConvert.DeserializeObject<Root_Sales>(JSON_string);
+                
+                foreach (var item in sales.sales)
+                {
+                    item.item_id = sales.item;
+                }
+                
+                Handle_sales(sales);
+            }
+            catch (Exception ex)
+            {
+                LogMessage("Sales parsing error: " + ex.Message);
+            }
+        }
+
+        private void Handle_listing_message(BsonDocument Message)
         {
             string JSON_string = Message.ToJson();
 

@@ -9,7 +9,7 @@ namespace Private_universalis_v1
     {
         private BindingList<Item_on_sale> displayedItems = new();
         private BindingList<Listing> displayedListings = new();
-        private BindingList<RecentHistory> displayedHistory = new();
+        private BindingList<Recent_Sale> displayedHistory = new();
 
 
         private static class Names
@@ -31,7 +31,7 @@ namespace Private_universalis_v1
 
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
-            Setup_datagrid<RecentHistory>(Sales_Grid);
+            Setup_datagrid<Recent_Sale>(Sales_Grid);
         }
 
         public static void Setup_datagrid<T>(DataGridView dataGridView)
@@ -87,6 +87,22 @@ namespace Private_universalis_v1
                 if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
                 {
                     displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
+                }
+            }
+        }
+
+        private void Update_sales_grid()
+        {
+            foreach (var item in Stored_sales_per_world)
+            {
+                if (!displayedItems.Any(x => x.item_id == item.Key))
+                {
+                    displayedItems.Add(new()
+                    {
+                        item_id = item.Key,
+                        Names = Translations.Data[item.Key],
+                        sales = item.Value
+                    });
                 }
             }
         }

@@ -11,6 +11,11 @@ namespace Private_universalis_v1
         Dictionary<int, List<Listing>> Stored_listings_per_world = new();
 
         /// <summary>
+        /// Sales sorted by orign world
+        /// </summary>
+        Dictionary<int, List<Recent_Sale>> Stored_sales_per_world = new();
+
+        /// <summary>
         /// Items stored by itemId
         /// </summary>
         Dictionary<int, Item> Stored_items_by_id = new();
@@ -44,6 +49,41 @@ namespace Private_universalis_v1
             finally
             {
                 Update_item_grid();
+            }
+        }
+
+        private void Handle_sales(Root_Sales Incomming_sales)
+        {
+            try
+            {
+                int World = Incomming_sales.world;
+
+                foreach (var item in Incomming_sales.sales)
+                {
+                    item.item_id = Incomming_sales.item;
+                    item.worldID = World;
+                }
+
+                int Item_id = Incomming_sales.item;
+
+                if (Stored_sales_per_world.TryGetValue(World, out List<Recent_Sale> Current_list) == false)
+                    Stored_sales_per_world.Add(World, Incomming_sales.sales);
+                else
+                {
+                    List<Recent_Sale> Incomming = Incomming_sales.sales;
+
+                    List<Recent_Sale> New_list = Current_list.Concat(Incomming)
+                        .GroupBy(x => x.timestamp)
+                        .Select(g => g.First())
+                        .ToList();
+
+                    Stored_sales_per_world[World] = New_list;
+                }
+            }
+            catch { }
+            finally
+            {
+                Update_sales_grid();
             }
         }
 

@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 
+#nullable enable
+
 namespace Private_universalis_v1
 {
     // Root myDeserializedClass = JsonConvert.DeserializeObject<Root>(myJsonResponse);
@@ -58,7 +60,10 @@ namespace Private_universalis_v1
         public int item_id { get; set; }
 
         [DataGridColumn(Header = "Listings", Width = 100)]
-        public List<Listing> listings { get; set; }
+        public List<Listing>? listings { get; set; }
+
+        [DataGridColumn(Header = "Sales", Width = 100)]
+        public List<Recent_Sale> sales { get; set; }
 
         [DataGridColumn(Header = "Names", Width = 100)]
         public Translation Names { get; set; }
@@ -85,11 +90,13 @@ namespace Private_universalis_v1
         {
             int _amount = 0;
 
-            foreach (var item in listings)
+            if (listings != null)
             {
-                _amount += item.quantity;
+                foreach (var item in listings)
+                {
+                    _amount += item.quantity;
+                }
             }
-
             return _amount;
         }
 
@@ -97,10 +104,13 @@ namespace Private_universalis_v1
         {
             int _lowest = int.MaxValue;
 
-            foreach (var item in listings)
+            if (listings != null)
             {
-                if (item.pricePerUnit < _lowest)
-                    _lowest = item.pricePerUnit;
+                foreach (var item in listings)
+                {
+                    if (item.pricePerUnit < _lowest)
+                        _lowest = item.pricePerUnit;
+                }
             }
 
             return _lowest;
@@ -110,9 +120,12 @@ namespace Private_universalis_v1
         {
             int _total = 0;
 
-            foreach (var item in listings)
+            if (listings != null)
             {
-                _total += item.total;
+                foreach (var item in listings)
+                {
+                    _total += item.total;
+                }
             }
 
             return _total;
@@ -121,12 +134,28 @@ namespace Private_universalis_v1
 
         private decimal Get_average()
         {
-            return Total / Amount;
+            if (listings != null)
+            {
+                return Total / Amount;
+            }
+            
+            return 0;
         }
     }
 
-    public class RecentHistory
+    public class Root_Sales
     {
+        public string @event { get; set; }
+        public int item { get; set; }
+        public int world { get; set; }
+        public List<Recent_Sale> sales { get; set; }
+    }
+
+    public class Recent_Sale
+    {
+        [DataGridColumn(Header = "Item id", Width = 50, Visible = true)]
+        public int item_id { get; set; }
+
         [DataGridColumn(Header = "HQ", Width = 30, Visible = true)]
         public bool hq { get; set; }
 
@@ -145,6 +174,12 @@ namespace Private_universalis_v1
 
         [DataGridColumn(Header = "Total", Width = 60, Visible = true)]
         public int total { get; set; }
+
+        [DataGridColumn(Header = "World", Width = 60, Visible = true)]
+        public object worldName { get; set; }
+
+        [DataGridColumn(Header = "World", Width = 60, Visible = true)]
+        public object worldID { get; set; }
     }
 
     public class Get_Listing_root
@@ -153,7 +188,7 @@ namespace Private_universalis_v1
         public int worldID { get; set; }
         public long lastUploadTime { get; set; }
         public List<Listing> listings { get; set; }
-        public List<RecentHistory> recentHistory { get; set; }
+        public List<Recent_Sale> recentHistory { get; set; }
         public double currentAveragePrice { get; set; }
         public double currentAveragePriceNQ { get; set; }
         public double currentAveragePriceHQ { get; set; }

@@ -18,6 +18,7 @@ namespace Private_universalis_v1
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
             List<Listing> Listings = Stored_items_by_id[Item_id].listings;
+            List<Recent_Sale> Sales = Stored_sales_per_world[36];
 
             // Asynchronous GET request
 
@@ -26,7 +27,7 @@ namespace Private_universalis_v1
                 var Response = await Get_listings("lich", Item_id);
 
                 List<Listing> Listings_request = Response.Listings;
-                List<RecentHistory> Recent_sales_request = Response.Historical_sales;
+                List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
 
                 displayedListings.Clear();
                 displayedHistory.Clear();
@@ -44,6 +45,14 @@ namespace Private_universalis_v1
                     if (!displayedListings.Any(x => x.listingID == item.listingID))
                     {
                         displayedListings.Add(item);
+                    }
+                }
+
+                foreach (var item in Sales)
+                {
+                    if (!displayedHistory.Any(x => x.item_id == item.item_id))
+                    {
+                        displayedHistory.Add(item);
                     }
                 }
 

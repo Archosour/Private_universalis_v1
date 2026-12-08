@@ -8,7 +8,7 @@ namespace Private_universalis_v1
     {
         HttpClient Http_client = new();
 
-        public async Task<(List<Listing> Listings, List<RecentHistory> Historical_sales)> Get_listings(string Region, int Item)
+        public async Task<(List<Listing> Listings, List<Recent_Sale> Historical_sales)> Get_listings(string Region, int Item)
         {
             string URL = $"https://universalis.app/api/v2/{Region}/{Item}";
 
