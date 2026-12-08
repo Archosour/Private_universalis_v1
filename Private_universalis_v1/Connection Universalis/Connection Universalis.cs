@@ -1,22 +1,152 @@
-﻿using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.Net.Http;
+﻿using MongoDB.Bson.Serialization;
+using MongoDB.Bson;
+using System;
+using System.Net.WebSockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Private_universalis_v1
 {
     public partial class Main_Window
     {
-        HttpClient Http_client = new();
+        private ClientWebSocket ws;
+        private CancellationTokenSource cts;
 
-        public async Task<(List<Listing> Listings, List<RecentHistory> Historical_sales)> Get_listings(string Region, int Item)
+        private async Task ConnectWebSocket()
         {
-            string URL = $"https://universalis.app/api/v2/{Region}/{Item}";
+            const string addr = "wss://universalis.app/api/ws";
 
-            ApiClient api = new(Http_client);
+            ws = new ClientWebSocket();
+            cts = new CancellationTokenSource();
 
-            Get_Listing_root root = await api.GetAsync<Get_Listing_root>(URL);
+            try
+            {
+                await ws.ConnectAsync(new Uri(addr), cts.Token);
 
-            return (root.listings, root.recentHistory);
+                LogMessage("Connection opened.");
+
+                // Subscribe to listings/add
+                var subscribeMessage = new BsonDocument
+                {
+                    { "event", "subscribe" },
+                    { "channel", "listings/add{world=36}" } // Lich only
+                };
+
+                byte[] data = subscribeMessage.ToBson();
+
+                await ws.SendAsync(
+                    new ArraySegment<byte>(data),
+                    WebSocketMessageType.Binary,
+                    true,
+                    cts.Token
+                );
+
+                // Start receiving messages
+                await ReceiveMessages();
+            }
+            catch (OperationCanceledException)
+            {
+                LogMessage("Connection cancelled.");
+            }
+            catch (Exception ex)
+            {
+                LogMessage("Error: " + ex.Message);
+            }
+            finally
+            {
+                if (ws != null)
+                {
+                    try
+                    {
+                        ws.Dispose();
+                    }
+                    catch
+                    {
+                        // Ignore disposal errors
+                    }
+
+                    ws = null;
+                }
+
+                cts?.Dispose();
+                cts = null;
+
+                LogMessage("Connection closed.");
+            }
+        }
+
+        private async Task ReceiveMessages()
+        {
+            byte[] buffer = new byte[8192];
+
+            while (ws != null && ws.State == WebSocketState.Open)
+            {
+                using var ms = new System.IO.MemoryStream();
+
+                WebSocketReceiveResult result;
+
+                do
+                {
+                    result = await ws.ReceiveAsync(
+                        new ArraySegment<byte>(buffer),
+                        cts.Token
+                    );
+
+                    if (result.MessageType == WebSocketMessageType.Close)
+                        return;
+
+                    ms.Write(buffer, 0, result.Count);
+
+                } while (!result.EndOfMessage);
+
+                if (result.MessageType == WebSocketMessageType.Binary)
+                {
+                    var message = BsonSerializer.Deserialize<BsonDocument>(
+                        ms.ToArray()
+                    );
+
+                    Parse_incomming_message(message);
+
+                    LogMessage(message.ToJson());
+                }
+                else if (result.MessageType == WebSocketMessageType.Text)
+                {
+                    LogMessage(Encoding.UTF8.GetString(ms.ToArray()));
+                }
+            }
+        }
+
+        private void Parse_incomming_message(BsonDocument Message)
+        {
+            string JSON_string = Message.ToJson();
+
+            try
+            {
+                Root_Listings listings = Newtonsoft.Json.JsonConvert.DeserializeObject<Root_Listings>(JSON_string);
+
+                foreach (var item in listings.listings)
+                {
+                    item.itemID = listings.item;
+                }
+
+                Handle_items(listings);
+                Handle_lisings(listings);
+            }
+            catch { }
+        }
+
+        private void LogMessage(string message)
+        {
+            if (rtbMessages.InvokeRequired)
+            {
+                rtbMessages.Invoke(new Action(() => LogMessage(message)));
+                return;
+            }
+
+            rtbMessages.AppendText(
+                $"[{DateTime.Now:HH:mm:ss}] Listing recieved \r\n"
+            );
         }
     }
 }
