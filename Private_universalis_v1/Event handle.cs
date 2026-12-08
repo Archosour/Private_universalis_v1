@@ -19,9 +19,13 @@ namespace Private_universalis_v1
             List<Listing> Listings = Stored_items_by_id[Item_id].listings;
 
             // Asynchronous GET request
-            List<Listing> Listings_request = await Get_listings("lich", Item_id);
+            var Response = await Get_listings("lich", Item_id);
+
+            List<Listing> Listings_request = Response.Listings;
+            List<RecentHistory> Recent_sales_request = Response.Historical_sales;
 
             displayedListings.Clear();
+            displayedHistory.Clear();
 
             foreach (var item in Listings)
             {
@@ -36,6 +40,14 @@ namespace Private_universalis_v1
                 if (!displayedListings.Any(x => x.listingID == item.listingID))
                 {
                     displayedListings.Add(item);
+                }
+            }
+
+            foreach (var item in Recent_sales_request)
+            {
+                if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
+                {
+                    displayedHistory.Add(item);
                 }
             }
         }

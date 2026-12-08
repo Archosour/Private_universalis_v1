@@ -9,6 +9,7 @@ namespace Private_universalis_v1
     {
         private BindingList<Item_on_sale> displayedItems = new();
         private BindingList<Listing> displayedListings = new();
+        private BindingList<RecentHistory> displayedHistory = new();
 
 
         private static class Names
@@ -26,6 +27,7 @@ namespace Private_universalis_v1
 
             Listings_Grid.DataSource = displayedListings;
             Items_Grid.DataSource = displayedItems;
+            Sales_Grid.DataSource = displayedHistory;
 
             GenerateColumns<Item_on_sale>(Items_Grid);
             GenerateColumns<Listing>(Listings_Grid);

@@ -8,7 +8,7 @@ namespace Private_universalis_v1
     {
         HttpClient Http_client = new();
 
-        public async Task<List<Listing>> Get_listings(string Region, int Item)
+        public async Task<(List<Listing> Listings, List<RecentHistory> Historical_sales)> Get_listings(string Region, int Item)
         {
             string URL = $"https://universalis.app/api/v2/{Region}/{Item}";
 
@@ -16,7 +16,7 @@ namespace Private_universalis_v1
 
             Get_Listing_root root = await api.GetAsync<Get_Listing_root>(URL);
 
-            return root.listings;
+            return (root.listings, root.recentHistory);
         }
     }
 }
