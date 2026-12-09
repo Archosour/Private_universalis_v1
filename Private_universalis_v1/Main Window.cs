@@ -94,6 +94,11 @@ namespace Private_universalis_v1
                     displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
                 }
             }
+
+            if (Items_Grid.Rows.Count > 0)
+            {
+                Items_Grid.FirstDisplayedScrollingRowIndex = Items_Grid.Rows.Count - 1;
+            }
         }
 
         private void Update_sales_grid()
@@ -112,6 +117,11 @@ namespace Private_universalis_v1
                     });
                 }
             }
+
+            if (Sales_Grid.Rows.Count > 0)
+            {
+                Sales_Grid.FirstDisplayedScrollingRowIndex = Sales_Grid.Rows.Count - 1;
+            }
         }
 
         private void Update_listings_grid()
@@ -127,6 +137,11 @@ namespace Private_universalis_v1
                         displayedListings.Add(item);
                     }
                 }
+            }
+
+            if (Listings_Grid.Rows.Count > 0)
+            {
+                Listings_Grid.FirstDisplayedScrollingRowIndex = Listings_Grid.Rows.Count - 1;
             }
         }
     }
