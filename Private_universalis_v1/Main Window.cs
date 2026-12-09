@@ -107,14 +107,12 @@ namespace Private_universalis_v1
 
             foreach (var item in Stored_sales_per_world)
             {
-                if (!displayedItems.Any(x => x.item_id == item.Key))
+                foreach (var item2 in item.Value)
                 {
-                    displayedItems.Add(new()
+                    if (!displayedHistory.Any(x => x.timestamp == item2.timestamp))
                     {
-                        item_id = item.Key,
-                        Names = Translations.Data[item.Key],
-                        sales = item.Value
-                    });
+                        displayedHistory.Add(item2);
+                    }
                 }
             }
 
