@@ -25,7 +25,7 @@ namespace Private_universalis_v1
         public string creatorName { get; set; }
         public object creatorID { get; set; }
 
-        [DataGridColumn(Header = "HQ", Width = 50, Visible = true)]
+        [DataGridColumn(Header = "HQ", Width = 30, Visible = true)]
         public bool hq { get; set; }
         public bool isCrafted { get; set; }
         public string listingID { get; set; }
@@ -58,12 +58,8 @@ namespace Private_universalis_v1
     {
         [DataGridColumn(Header = "Item id", Width = 50, Visible = true)]
         public int item_id { get; set; }
-
         public List<Listing>? listings { get; set; }
-
         public List<Recent_Sale> sales { get; set; }
-
-        [DataGridColumn(Header = "Names", Width = 100)]
         public Translation Names { get; set; }
 
         [DataGridColumn(Header = "Name", Width = 300, Visible = true)]
