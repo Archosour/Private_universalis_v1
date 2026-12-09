@@ -42,7 +42,9 @@ namespace Private_universalis_v1
             dataGridView.Columns.Clear();
             dataGridView.AutoGenerateColumns = false;
 
-            typeof(DataGridView).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dataGridView, true);
+            typeof(DataGridView)
+                .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(dataGridView, true);
 
             dataGridView.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
             dataGridView.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
@@ -56,19 +58,35 @@ namespace Private_universalis_v1
             {
                 var attribute = property.GetCustomAttribute<DataGridColumnAttribute>();
 
-                if (attribute == null || attribute.Visible == null || attribute.Visible == false)
+                if (attribute == null || attribute.Visible != true)
                     continue;
 
-                var column = new DataGridViewTextBoxColumn
-                {
-                    Name = property.Name,
-                    HeaderText = string.IsNullOrEmpty(attribute.Header)
-                        ? property.Name
-                        : attribute.Header,
+                DataGridViewColumn column;
 
-                    DataPropertyName = property.Name,
-                    AutoSizeMode = DataGridViewAutoSizeColumnMode.None
-                };
+                // Boolean properties get checkbox columns
+                if (property.PropertyType == typeof(bool) ||
+                    property.PropertyType == typeof(bool?))
+                {
+                    column = new DataGridViewCheckBoxColumn
+                    {
+                        ThreeState = property.PropertyType == typeof(bool?),
+                        TrueValue = true,
+                        FalseValue = false,
+                        IndeterminateValue = null
+                    };
+                }
+                else
+                {
+                    column = new DataGridViewTextBoxColumn();
+                }
+
+                column.Name = property.Name;
+                column.HeaderText = string.IsNullOrEmpty(attribute.Header)
+                    ? property.Name
+                    : attribute.Header;
+
+                column.DataPropertyName = property.Name;
+                column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
 
                 if (attribute.Width > 0)
                 {
