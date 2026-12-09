@@ -59,10 +59,8 @@ namespace Private_universalis_v1
         [DataGridColumn(Header = "Item id", Width = 50, Visible = true)]
         public int item_id { get; set; }
 
-        [DataGridColumn(Header = "Listings", Width = 100)]
         public List<Listing>? listings { get; set; }
 
-        [DataGridColumn(Header = "Sales", Width = 100)]
         public List<Recent_Sale> sales { get; set; }
 
         [DataGridColumn(Header = "Names", Width = 100)]

@@ -17,51 +17,69 @@ namespace Private_universalis_v1
 
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
-            List<Listing> Listings = Stored_items_by_id[Item_id].listings;
-            List<Recent_Sale> Sales = Stored_sales_per_world[36];
-
             // Asynchronous GET request
 
             try
             {
                 var Response = await Get_listings("lich", Item_id);
 
-                List<Listing> Listings_request = Response.Listings;
-                List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
-
-                displayedListings.Clear();
-                displayedHistory.Clear();
-
-                foreach (var item in Listings)
+                try
                 {
-                    if (!displayedListings.Any(x => x.listingID == item.listingID))
+
+                    List<Listing> Listings_request = Response.Listings;
+                    displayedListings.Clear();
+
+                    foreach (var item in Listings_request)
                     {
-                        displayedListings.Add(item);
+                        if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        {
+                            displayedListings.Add(item);
+                        }
                     }
+
+                    //List<Listing> Listings = Stored_items_by_id[Item_id].listings;
+                    //
+                    //foreach (var item in Listings)
+                    //{
+                    //    if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    //    {
+                    //        displayedListings.Add(item);
+                    //    }
+                    //}
+
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex);
                 }
 
-                foreach (var item in Listings_request)
+                try
                 {
-                    if (!displayedListings.Any(x => x.listingID == item.listingID))
-                    {
-                        displayedListings.Add(item);
-                    }
-                }
+                    
+                    List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
+                    displayedHistory.Clear();
 
-                foreach (var item in Sales)
-                {
-                    if (!displayedHistory.Any(x => x.item_id == item.item_id))
+                    foreach (var item in Recent_sales_request)
                     {
-                        displayedHistory.Add(item);
+                        if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
+                        {
+                            displayedHistory.Add(item);
+                        }
                     }
-                }
 
-                foreach (var item in Recent_sales_request)
+                    //List<Recent_Sale> Sales = Stored_sales_per_world[36];
+                    //
+                    //foreach (var item in Sales)
+                    //{
+                    //    if (!displayedHistory.Any(x => x.item_id == item.item_id))
+                    //    {
+                    //        displayedHistory.Add(item);
+                    //    }
+                    //}
+                }
+                catch (Exception ex)
                 {
-                    if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
-                    {
-                        displayedHistory.Add(item);
-                    }
+                    Debug.WriteLine(ex);
                 }
             }
             catch (Exception ex)

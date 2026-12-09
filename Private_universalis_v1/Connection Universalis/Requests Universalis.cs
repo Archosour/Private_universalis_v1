@@ -14,9 +14,19 @@ namespace Private_universalis_v1
 
             ApiClient api = new(Http_client);
 
-            Get_Listing_root root = await api.GetAsync<Get_Listing_root>(URL);
+            try
+            {
+                Get_Listing_root root = await api.GetAsync<Get_Listing_root>(URL);
 
-            return (root.listings, root.recentHistory);
+                return (root.listings, root.recentHistory);
+            }
+            catch
+            {
+
+            }
+
+            return (new(), new());
+            
         }
     }
 }
