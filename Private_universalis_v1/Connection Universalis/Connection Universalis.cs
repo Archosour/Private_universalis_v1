@@ -114,7 +114,14 @@ namespace Private_universalis_v1
 
                     Parse_incomming_message(message);
 
-                    LogMessage(message.ToJson());
+                    LogMessage("Message received");
+
+                    if (Show_default_screen)
+                    {
+                        Update_item_grid();
+                        Update_listings_grid();
+                        Update_sales_grid();
+                    }
                 }
                 else if (result.MessageType == WebSocketMessageType.Text)
                 {
@@ -188,7 +195,7 @@ namespace Private_universalis_v1
             }
 
             rtbMessages.AppendText(
-                $"[{DateTime.Now:HH:mm:ss}] Listing recieved \r\n"
+                $"[{DateTime.Now:HH:mm:ss}] {message} \r\n"
             );
         }
     }

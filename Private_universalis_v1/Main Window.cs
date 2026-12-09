@@ -11,6 +11,7 @@ namespace Private_universalis_v1
         private BindingList<Listing> displayedListings = new();
         private BindingList<Recent_Sale> displayedHistory = new();
 
+        private bool Show_default_screen = true;
 
         private static class Names
         {
@@ -28,6 +29,8 @@ namespace Private_universalis_v1
             Listings_Grid.DataSource = displayedListings;
             Items_Grid.DataSource = displayedItems;
             Sales_Grid.DataSource = displayedHistory;
+
+            Show_default_screen = true;
 
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
@@ -82,6 +85,8 @@ namespace Private_universalis_v1
 
         private void Update_item_grid()
         {
+            if (Show_default_screen == false) return;
+
             foreach(var item in Stored_items_by_id)
             {
                 if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
@@ -93,6 +98,8 @@ namespace Private_universalis_v1
 
         private void Update_sales_grid()
         {
+            if (Show_default_screen == false) return;
+
             foreach (var item in Stored_sales_per_world)
             {
                 if (!displayedItems.Any(x => x.item_id == item.Key))
@@ -103,6 +110,22 @@ namespace Private_universalis_v1
                         Names = Translations.Data[item.Key],
                         sales = item.Value
                     });
+                }
+            }
+        }
+
+        private void Update_listings_grid()
+        {
+            if (Show_default_screen == false) return;
+            
+            foreach (var Per_world in Stored_listings_per_world)
+            {
+                foreach (var item in Per_world.Value)
+                {
+                    if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    {
+                        displayedListings.Add(item);
+                    }
                 }
             }
         }

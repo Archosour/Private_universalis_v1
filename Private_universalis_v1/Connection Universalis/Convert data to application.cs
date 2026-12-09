@@ -114,19 +114,10 @@ namespace Private_universalis_v1
                 }
             }
             catch { }
-            //finally
-            //{
-            //    foreach (var Per_world in Stored_listings_per_world)
-            //    {
-            //        foreach (var item in Per_world.Value)
-            //        {
-            //            if (!displayedListings.Any(x => x.listingID == item.listingID))
-            //            {
-            //                displayedListings.Add(item);
-            //            }
-            //        }
-            //    }
-            //}
+            finally
+            {
+                Update_listings_grid();
+            }
         }
 
     }

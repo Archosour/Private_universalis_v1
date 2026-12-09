@@ -13,6 +13,8 @@ namespace Private_universalis_v1
             if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
+            Show_default_screen = false;
+
             var row = Items_Grid.Rows[e.RowIndex];
 
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
@@ -37,15 +39,15 @@ namespace Private_universalis_v1
                         }
                     }
 
-                    //List<Listing> Listings = Stored_items_by_id[Item_id].listings;
-                    //
-                    //foreach (var item in Listings)
-                    //{
-                    //    if (!displayedListings.Any(x => x.listingID == item.listingID))
-                    //    {
-                    //        displayedListings.Add(item);
-                    //    }
-                    //}
+                    List<Listing> Listings = Stored_items_by_id[Item_id].listings;
+                    
+                    foreach (var item in Listings)
+                    {
+                        if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        {
+                            displayedListings.Add(item);
+                        }
+                    }
 
                 }
                 catch (Exception ex)
@@ -121,6 +123,39 @@ namespace Private_universalis_v1
             catch (Exception ex)
             {
                 LogMessage("Disconnect error: " + ex.Message);
+            }
+        }
+
+        private void Default_Window_button_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                foreach (var listing in Stored_items_by_id)
+                {
+                    foreach (var item in listing.Value.listings)
+                    {
+                        if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        {
+                            displayedListings.Add(item);
+                        }
+                    }
+                }
+
+                List<Recent_Sale> Sales = Stored_sales_per_world[36];
+                displayedHistory.Clear();
+
+                foreach (var item in Sales)
+                {
+                    if (!displayedHistory.Any(x => x.item_id == item.item_id))
+                    {
+                        displayedHistory.Add(item);
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                Show_default_screen = true;
             }
         }
     }
