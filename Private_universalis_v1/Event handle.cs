@@ -68,16 +68,6 @@ namespace Private_universalis_v1
                             displayedHistory.Add(item);
                         }
                     }
-
-                    //List<Recent_Sale> Sales = Stored_sales_per_world[36];
-                    //
-                    //foreach (var item in Sales)
-                    //{
-                    //    if (!displayedHistory.Any(x => x.item_id == item.item_id))
-                    //    {
-                    //        displayedHistory.Add(item);
-                    //    }
-                    //}
                 }
                 catch (Exception ex)
                 {

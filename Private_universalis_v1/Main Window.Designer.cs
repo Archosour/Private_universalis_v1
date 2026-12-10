@@ -35,6 +35,9 @@
             this.Listings_Grid = new System.Windows.Forms.DataGridView();
             this.Sales_Grid = new System.Windows.Forms.DataGridView();
             this.Enable_live_update_button = new System.Windows.Forms.Button();
+            this.Sales_Count_box = new System.Windows.Forms.TextBox();
+            this.Listings_Count_box = new System.Windows.Forms.TextBox();
+            this.Items_Count_box = new System.Windows.Forms.TextBox();
             ((System.ComponentModel.ISupportInitialize)(this.Items_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Sales_Grid)).BeginInit();
@@ -114,11 +117,35 @@
             this.Enable_live_update_button.UseVisualStyleBackColor = true;
             this.Enable_live_update_button.Click += new System.EventHandler(this.Enable_live_update_button_Click);
             // 
+            // Sales_Count_box
+            // 
+            this.Sales_Count_box.Location = new System.Drawing.Point(12, 120);
+            this.Sales_Count_box.Name = "Sales_Count_box";
+            this.Sales_Count_box.Size = new System.Drawing.Size(156, 20);
+            this.Sales_Count_box.TabIndex = 7;
+            // 
+            // Listings_Count_box
+            // 
+            this.Listings_Count_box.Location = new System.Drawing.Point(12, 94);
+            this.Listings_Count_box.Name = "Listings_Count_box";
+            this.Listings_Count_box.Size = new System.Drawing.Size(156, 20);
+            this.Listings_Count_box.TabIndex = 8;
+            // 
+            // Items_Count_box
+            // 
+            this.Items_Count_box.Location = new System.Drawing.Point(12, 68);
+            this.Items_Count_box.Name = "Items_Count_box";
+            this.Items_Count_box.Size = new System.Drawing.Size(156, 20);
+            this.Items_Count_box.TabIndex = 9;
+            // 
             // Main_Window
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1780, 1083);
+            this.Controls.Add(this.Items_Count_box);
+            this.Controls.Add(this.Listings_Count_box);
+            this.Controls.Add(this.Sales_Count_box);
             this.Controls.Add(this.Enable_live_update_button);
             this.Controls.Add(this.Sales_Grid);
             this.Controls.Add(this.Listings_Grid);
@@ -132,6 +159,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.Sales_Grid)).EndInit();
             this.ResumeLayout(false);
+            this.PerformLayout();
 
         }
 
@@ -144,6 +172,9 @@
         private System.Windows.Forms.DataGridView Listings_Grid;
         private System.Windows.Forms.DataGridView Sales_Grid;
         private System.Windows.Forms.Button Enable_live_update_button;
+        private System.Windows.Forms.TextBox Sales_Count_box;
+        private System.Windows.Forms.TextBox Listings_Count_box;
+        private System.Windows.Forms.TextBox Items_Count_box;
     }
 }
 

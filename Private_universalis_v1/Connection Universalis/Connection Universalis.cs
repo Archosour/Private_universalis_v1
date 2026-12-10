@@ -26,10 +26,16 @@ namespace Private_universalis_v1
 
                 LogMessage("Connection opened.");
 
+                //var channels = new[]
+                //{
+                //    "listings/add{world=36}",
+                //    "sales/add{world=36}"
+                //};
+
                 var channels = new[]
                 {
-                    "listings/add{world=36}",
-                    "sales/add{world=36}"
+                    "listings/add",
+                    "sales/add"
                 };
 
                 foreach (var channel in channels)

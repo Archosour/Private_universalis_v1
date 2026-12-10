@@ -80,14 +80,16 @@ namespace Private_universalis_v1
                 column.DataPropertyName = property.Name;
                 column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
 
-                if (attribute.Width > 0)
-                {
-                    column.Width = attribute.Width;
-                }
-                else
-                {
-                    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-                }
+                //if (attribute.Width > 0)
+                //{
+                //    column.Width = attribute.Width;
+                //}
+                //else
+                //{
+                //    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+                //}
+
+                column.Width = attribute.Width > 0 ? attribute.Width : 120;
 
                 dataGridView.Columns.Add(column);
             }
@@ -113,6 +115,8 @@ namespace Private_universalis_v1
             {
                 Items_Grid.FirstDisplayedScrollingRowIndex = Items_Grid.Rows.Count - 1;
             }
+
+            Items_Count_box.Text = Items_Grid.RowCount.ToString();
         }
 
         private void Update_sales_grid()
@@ -134,6 +138,8 @@ namespace Private_universalis_v1
             {
                 Sales_Grid.FirstDisplayedScrollingRowIndex = Sales_Grid.Rows.Count - 1;
             }
+
+            Sales_Count_box.Text = Sales_Grid.RowCount.ToString();
         }
 
         private void Update_listings_grid()
@@ -155,6 +161,8 @@ namespace Private_universalis_v1
             {
                 Listings_Grid.FirstDisplayedScrollingRowIndex = Listings_Grid.Rows.Count - 1;
             }
+
+            Listings_Count_box.Text = Listings_Grid.RowCount.ToString();
         }
     }
 }
