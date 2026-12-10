@@ -116,7 +116,7 @@ namespace Private_universalis_v1
 
                     LogMessage("Message received");
 
-                    if (Show_default_screen)
+                    if (Enable_live_update)
                     {
                         Update_item_grid();
                         Update_listings_grid();

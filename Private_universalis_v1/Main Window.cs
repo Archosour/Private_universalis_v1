@@ -11,14 +11,7 @@ namespace Private_universalis_v1
         private BindingList<Listing> displayedListings = new();
         private BindingList<Recent_Sale> displayedHistory = new();
 
-        private bool Show_default_screen = true;
-
-        private static class Names
-        {
-            public static string Name = "Name";
-            public static string Id = "Id";
-            public static string World = "World";
-        }
+        private bool Enable_live_update = true;
 
         public Main_Window()
         {
@@ -30,7 +23,7 @@ namespace Private_universalis_v1
             Items_Grid.DataSource = displayedItems;
             Sales_Grid.DataSource = displayedHistory;
 
-            Show_default_screen = true;
+            Enable_live_update = true;
 
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
@@ -46,11 +39,11 @@ namespace Private_universalis_v1
                 .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(dataGridView, true);
 
-            dataGridView.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
-            dataGridView.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.None;
-            dataGridView.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
-            dataGridView.AllowUserToResizeRows = false;
-            dataGridView.DefaultCellStyle.WrapMode = DataGridViewTriState.False;
+            dataGridView.AutoSizeColumnsMode        = DataGridViewAutoSizeColumnsMode.None;
+            dataGridView.AutoSizeRowsMode           = DataGridViewAutoSizeRowsMode.None;
+            dataGridView.RowHeadersWidthSizeMode    = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
+            dataGridView.AllowUserToResizeRows      = false;
+            dataGridView.DefaultCellStyle.WrapMode  = DataGridViewTriState.False;
 
             var properties = typeof(T).GetProperties();
 
@@ -58,8 +51,7 @@ namespace Private_universalis_v1
             {
                 var attribute = property.GetCustomAttribute<DataGridColumnAttribute>();
 
-                if (attribute == null || attribute.Visible != true)
-                    continue;
+                if (attribute == null || attribute.Visible != true) continue;
 
                 DataGridViewColumn column;
 
@@ -103,7 +95,7 @@ namespace Private_universalis_v1
 
         private void Update_item_grid()
         {
-            if (Show_default_screen == false) return;
+            if (Enable_live_update == false) return;
 
             foreach(var item in Stored_items_by_id)
             {
@@ -121,7 +113,7 @@ namespace Private_universalis_v1
 
         private void Update_sales_grid()
         {
-            if (Show_default_screen == false) return;
+            if (Enable_live_update == false) return;
 
             foreach (var item in Stored_sales_per_world)
             {
@@ -142,7 +134,7 @@ namespace Private_universalis_v1
 
         private void Update_listings_grid()
         {
-            if (Show_default_screen == false) return;
+            if (Enable_live_update == false) return;
             
             foreach (var Per_world in Stored_listings_per_world)
             {

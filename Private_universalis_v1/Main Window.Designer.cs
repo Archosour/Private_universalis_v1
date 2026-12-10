@@ -34,7 +34,7 @@
             this.Items_Grid = new System.Windows.Forms.DataGridView();
             this.Listings_Grid = new System.Windows.Forms.DataGridView();
             this.Sales_Grid = new System.Windows.Forms.DataGridView();
-            this.Default_Window_button = new System.Windows.Forms.Button();
+            this.Enable_live_update_button = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.Items_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Sales_Grid)).BeginInit();
@@ -104,22 +104,22 @@
             this.Sales_Grid.Size = new System.Drawing.Size(456, 715);
             this.Sales_Grid.TabIndex = 5;
             // 
-            // Default_Window_button
+            // Enable_live_update_button
             // 
-            this.Default_Window_button.Location = new System.Drawing.Point(12, 39);
-            this.Default_Window_button.Name = "Default_Window_button";
-            this.Default_Window_button.Size = new System.Drawing.Size(75, 23);
-            this.Default_Window_button.TabIndex = 6;
-            this.Default_Window_button.Text = "Default";
-            this.Default_Window_button.UseVisualStyleBackColor = true;
-            this.Default_Window_button.Click += new System.EventHandler(this.Default_Window_button_Click);
+            this.Enable_live_update_button.Location = new System.Drawing.Point(12, 39);
+            this.Enable_live_update_button.Name = "Enable_live_update_button";
+            this.Enable_live_update_button.Size = new System.Drawing.Size(156, 23);
+            this.Enable_live_update_button.TabIndex = 6;
+            this.Enable_live_update_button.Text = "Update Live";
+            this.Enable_live_update_button.UseVisualStyleBackColor = true;
+            this.Enable_live_update_button.Click += new System.EventHandler(this.Enable_live_update_button_Click);
             // 
             // Main_Window
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1780, 1083);
-            this.Controls.Add(this.Default_Window_button);
+            this.Controls.Add(this.Enable_live_update_button);
             this.Controls.Add(this.Sales_Grid);
             this.Controls.Add(this.Listings_Grid);
             this.Controls.Add(this.Items_Grid);
@@ -143,7 +143,7 @@
         private System.Windows.Forms.DataGridView Items_Grid;
         private System.Windows.Forms.DataGridView Listings_Grid;
         private System.Windows.Forms.DataGridView Sales_Grid;
-        private System.Windows.Forms.Button Default_Window_button;
+        private System.Windows.Forms.Button Enable_live_update_button;
     }
 }
 

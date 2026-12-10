@@ -13,7 +13,7 @@ namespace Private_universalis_v1
             if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
-            Show_default_screen = false;
+            Enable_live_update = false;
 
             var row = Items_Grid.Rows[e.RowIndex];
 
@@ -126,37 +126,12 @@ namespace Private_universalis_v1
             }
         }
 
-        private void Default_Window_button_Click(object sender, EventArgs e)
+        private void Enable_live_update_button_Click(object sender, EventArgs e)
         {
-            try
-            {
-                foreach (var listing in Stored_items_by_id)
-                {
-                    foreach (var item in listing.Value.listings)
-                    {
-                        if (!displayedListings.Any(x => x.listingID == item.listingID))
-                        {
-                            displayedListings.Add(item);
-                        }
-                    }
-                }
+            Enable_live_update = true;
 
-                List<Recent_Sale> Sales = Stored_sales_per_world[36];
-                displayedHistory.Clear();
-
-                foreach (var item in Sales)
-                {
-                    if (!displayedHistory.Any(x => x.item_id == item.item_id))
-                    {
-                        displayedHistory.Add(item);
-                    }
-                }
-            }
-            catch { }
-            finally
-            {
-                Show_default_screen = true;
-            }
+            Update_listings_grid();
+            Update_sales_grid();
         }
     }
 }
