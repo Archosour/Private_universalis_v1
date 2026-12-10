@@ -29,10 +29,12 @@ namespace Private_universalis_v1
                     item.itemID = Incomming_listings.item;
                 }
 
-                int Item_id = Incomming_listings.item;
+                int? Item_id = Incomming_listings.item;
 
-                if (Stored_items_by_id.TryGetValue(Item_id, out Item Current_item) == false)
-                    Stored_items_by_id.Add(Item_id, new() { item_id = Item_id, listings = Incomming_listings.listings, Names = Translations.Data[Item_id] } );
+                if (Item_id == null) return;
+
+                if (Stored_items_by_id.TryGetValue((int)Item_id, out Item Current_item) == false)
+                    Stored_items_by_id.Add((int)Item_id, new() { item_id = Item_id, listings = Incomming_listings.listings, Names = Translations.Data[(int)Item_id] } );
                 else
                 {
                     List<Listing> Incomming = Incomming_listings.listings;
@@ -42,7 +44,7 @@ namespace Private_universalis_v1
                         .Select(g => g.First())
                         .ToList();
 
-                    Stored_items_by_id[Item_id].listings = New_list;
+                    Stored_items_by_id[(int)Item_id].listings = New_list;
                 }
             }
             catch { }
@@ -56,7 +58,9 @@ namespace Private_universalis_v1
         {
             try
             {
-                int World = Incomming_sales.world;
+                int? World = Incomming_sales.world;
+
+                if (World == null) return;
 
                 foreach (var item in Incomming_sales.sales)
                 {
@@ -64,10 +68,12 @@ namespace Private_universalis_v1
                     item.worldID = World;
                 }
 
-                int Item_id = Incomming_sales.item;
+                int? Item_id = Incomming_sales.item;
 
-                if (Stored_sales_per_world.TryGetValue(World, out List<Recent_Sale> Current_list) == false)
-                    Stored_sales_per_world.Add(World, Incomming_sales.sales);
+                if (Item_id == null) return;
+
+                if (Stored_sales_per_world.TryGetValue((int)World, out List<Recent_Sale> Current_list) == false)
+                    Stored_sales_per_world.Add((int)World, Incomming_sales.sales);
                 else
                 {
                     List<Recent_Sale> Incomming = Incomming_sales.sales;
@@ -77,7 +83,7 @@ namespace Private_universalis_v1
                         .Select(g => g.First())
                         .ToList();
 
-                    Stored_sales_per_world[World] = New_list;
+                    Stored_sales_per_world[(int)World] = New_list;
                 }
             }
             catch { }
@@ -91,7 +97,9 @@ namespace Private_universalis_v1
         {
             try
             {
-                int World = listings.world;
+                int? World = listings.world;
+
+                if (World == null) return;
 
                 foreach (var item in listings.listings)
                 {
@@ -99,8 +107,8 @@ namespace Private_universalis_v1
                     item.worldID = listings.world;
                 }
 
-                if (Stored_listings_per_world.TryGetValue(World, out List<Listing> Current_list) == false)
-                    Stored_listings_per_world.Add(World, listings.listings);
+                if (Stored_listings_per_world.TryGetValue((int)World, out List<Listing> Current_list) == false)
+                    Stored_listings_per_world.Add((int)World, listings.listings);
                 else
                 {
                     List<Listing> Incomming = listings.listings;
@@ -110,7 +118,7 @@ namespace Private_universalis_v1
                         .Select(g => g.First())
                         .ToList();
 
-                    Stored_listings_per_world[World] = New_list;
+                    Stored_listings_per_world[(int)World] = New_list;
                 }
             }
             catch { }

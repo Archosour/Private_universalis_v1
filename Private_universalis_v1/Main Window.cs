@@ -101,7 +101,11 @@ namespace Private_universalis_v1
             {
                 if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
                 {
-                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[item.Value.item_id], listings = item.Value.listings });
+                    int? Item_id = item.Value.item_id;
+
+                    if (Item_id == null) continue;
+
+                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)Item_id], listings = item.Value.listings });
                 }
             }
 

@@ -114,8 +114,6 @@ namespace Private_universalis_v1
 
                     Parse_incomming_message(message);
 
-                    LogMessage("Message received");
-
                     if (Enable_live_update)
                     {
                         Update_item_grid();
@@ -137,10 +135,12 @@ namespace Private_universalis_v1
             switch (eventType)
             {
                 case "listings/add":
+                    LogMessage("Listings received");
                     Handle_listing_message(Message);
                     break;
 
                 case "sales/add":
+                    LogMessage("Sales received");
                     Handle_sales_message(Message);
                     break;
             }
