@@ -2,14 +2,17 @@
 using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
+using System.Collections.Generic;
 
 namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
-        private BindingList<Item_on_sale> displayedItems = new();
-        private BindingList<Listing> displayedListings = new();
-        private BindingList<Recent_Sale> displayedHistory = new();
+        private BindingList<Item_on_sale> displayedItems { get; set; } = new();
+        private BindingList<Listing> displayedListings { get; set; } = new();
+        private BindingList<Recent_Sale> displayedHistory { get; set; } = new();
+
+        private HashSet<Item> Display_items_hashset = new();
 
         private bool Enable_live_update = true;
 
@@ -101,14 +104,18 @@ namespace Private_universalis_v1
 
             foreach(var item in Stored_items_by_id)
             {
-                if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
-                {
-                    int? Item_id = item.Value.item_id;
-
-                    if (Item_id == null) continue;
-
-                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)Item_id], listings = item.Value.listings });
+                if (Display_items_hashset.Add(item.Value)) {
+                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)item.Value.item_id], listings = item.Value.listings });
                 }
+
+                //if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
+                //{
+                //    int? Item_id = item.Value.item_id;
+                //
+                //    if (Item_id == null) continue;
+                //
+                //    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)Item_id], listings = item.Value.listings });
+                //}
             }
 
             if (Items_Grid.Rows.Count > 0)
