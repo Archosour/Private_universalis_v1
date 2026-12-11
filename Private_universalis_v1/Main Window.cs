@@ -12,7 +12,9 @@ namespace Private_universalis_v1
         private BindingList<Listing> displayedListings { get; set; } = new();
         private BindingList<Recent_Sale> displayedHistory { get; set; } = new();
 
-        private HashSet<Item> Display_items_hashset = new();
+        private HashSet<Item> Display_items_hashset { get; set; } = new();
+        private HashSet<Listing> Display_listings_hashset { get; set; } = new();
+        private HashSet<Recent_Sale> Display_history_hashset { get; set; } = new();
 
         private bool Enable_live_update = true;
 
@@ -134,10 +136,15 @@ namespace Private_universalis_v1
             {
                 foreach (var item2 in item.Value)
                 {
-                    if (!displayedHistory.Any(x => x.timestamp == item2.timestamp))
+                    if (Display_history_hashset.Add(item2))
                     {
                         displayedHistory.Add(item2);
                     }
+
+                    //if (!displayedHistory.Any(x => x.timestamp == item2.timestamp))
+                    //{
+                    //    displayedHistory.Add(item2);
+                    //}
                 }
             }
 
@@ -157,10 +164,14 @@ namespace Private_universalis_v1
             {
                 foreach (var item in Per_world.Value)
                 {
-                    if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    if (Display_listings_hashset.Add(item))
                     {
                         displayedListings.Add(item);
                     }
+                    //if (!displayedListings.Any(x => x.listingID == item.listingID))
+                    //{
+                    //    displayedListings.Add(item);
+                    //}
                 }
             }
 

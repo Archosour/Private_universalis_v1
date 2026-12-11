@@ -203,6 +203,9 @@ namespace Private_universalis_v1
             rtbMessages.AppendText(
                 $"[{DateTime.Now:HH:mm:ss}] {message} \r\n"
             );
+
+            rtbMessages.SelectionStart = rtbMessages.TextLength;
+            rtbMessages.ScrollToCaret();
         }
     }
 }

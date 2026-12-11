@@ -30,23 +30,34 @@ namespace Private_universalis_v1
 
                     List<Listing> Listings_request = Response.Listings;
                     displayedListings.Clear();
+                    Display_listings_hashset.Clear();
 
                     foreach (var item in Listings_request)
                     {
-                        if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        if (Display_listings_hashset.Add(item))
                         {
                             displayedListings.Add(item);
                         }
+
+                        //if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        //{
+                        //    displayedListings.Add(item);
+                        //}
                     }
 
                     List<Listing> Listings = Stored_items_by_id[Item_id].listings;
                     
                     foreach (var item in Listings)
                     {
-                        if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        if (Display_listings_hashset.Add(item))
                         {
                             displayedListings.Add(item);
                         }
+
+                        //if (!displayedListings.Any(x => x.listingID == item.listingID))
+                        //{
+                        //    displayedListings.Add(item);
+                        //}
                     }
 
                 }
@@ -60,13 +71,18 @@ namespace Private_universalis_v1
                     
                     List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
                     displayedHistory.Clear();
+                    Display_history_hashset.Clear();
 
                     foreach (var item in Recent_sales_request)
                     {
-                        if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
+                        if (Display_history_hashset.Add(item))
                         {
                             displayedHistory.Add(item);
                         }
+                        //if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
+                        //{
+                        //    displayedHistory.Add(item);
+                        //}
                     }
                 }
                 catch (Exception ex)
