@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Windows.Forms;
 
 namespace Private_universalis_v1
@@ -13,7 +12,8 @@ namespace Private_universalis_v1
             if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
-            Enable_live_update = false;
+            //Enable_live_update = false;
+            uiUpdateTimer.Enabled = false;
 
             var row = Items_Grid.Rows[e.RowIndex];
 
@@ -100,6 +100,7 @@ namespace Private_universalis_v1
         private async void btnConnect_Click(object sender, EventArgs e)
         {
             btnConnect.Enabled = false;
+            uiUpdateTimer.Enabled = true;
 
             try
             {
@@ -134,10 +135,9 @@ namespace Private_universalis_v1
 
         private void Enable_live_update_button_Click(object sender, EventArgs e)
         {
-            Enable_live_update = true;
+            //Enable_live_update = true;
 
-            Update_listings_grid();
-            Update_sales_grid();
+            uiUpdateTimer.Enabled = true;
         }
     }
 }

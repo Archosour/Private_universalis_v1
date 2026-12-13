@@ -1,6 +1,5 @@
 ﻿using System.Windows.Forms;
 using System.ComponentModel;
-using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -15,24 +14,24 @@ namespace Private_universalis_v1
         private BindingList<Listing> displayedListings { get; set; } = new();
         private BindingList<Recent_Sale> displayedHistory { get; set; } = new();
 
-        private readonly BindingSource _itemsSource = new();
-        private readonly BindingSource _listingsSource = new();
-        private readonly BindingSource _salesSource = new();
+        private BindingSource _itemsSource { get; set; } = new();
+        private BindingSource _listingsSource { get; set; } = new();
+        private BindingSource _salesSource { get; set; } = new();
 
         private HashSet<string> Display_items_hashset { get; set; } = new();
         private HashSet<string> Display_listings_hashset { get; set; } = new();
         private HashSet<string> Display_history_hashset { get; set; } = new();
 
-        private bool Enable_live_update = true;
+        //private bool Enable_live_update { get; set; } = true;
 
         private readonly Timer uiUpdateTimer = new()
         {
             Interval = 250
         };
 
-        private readonly ConcurrentQueue<Item_on_sale> pendingItems = new();
-        private readonly ConcurrentQueue<Listing> pendingListings = new();
-        private readonly ConcurrentQueue<Recent_Sale> pendingSales = new();
+        private ConcurrentQueue<Item_on_sale> pendingItems { get; set; } = new();
+        private ConcurrentQueue<Listing> pendingListings { get; set; } = new();
+        private ConcurrentQueue<Recent_Sale> pendingSales { get; set; } = new();
 
         public Main_Window()
         {
@@ -48,7 +47,7 @@ namespace Private_universalis_v1
             Listings_Grid.DataSource = _listingsSource;
             Sales_Grid.DataSource = _salesSource;
 
-            Enable_live_update = true;
+            //Enable_live_update = true;
 
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
@@ -64,23 +63,17 @@ namespace Private_universalis_v1
             UpdateGridFromQueue(pendingListings, displayedListings, _listingsSource);
             UpdateGridFromQueue(pendingSales, displayedHistory, _salesSource);
 
-
             UpdateRowCount(Items_Count_box, displayedItems);
             UpdateRowCount(Listings_Count_box, displayedListings);
             UpdateRowCount(Sales_Count_box, displayedHistory);
         }
 
-        private void UpdateRowCount<T>(
-            TextBox textBox,
-            BindingList<T> displayedList)
+        private void UpdateRowCount<T>(TextBox textBox, BindingList<T> displayedList)
         {
             textBox.Text = displayedList.Count.ToString("N0");
         }
 
-        private void UpdateGridFromQueue<T>(
-            ConcurrentQueue<T> queue,
-            BindingList<T> displayedList,
-            BindingSource source)
+        private void UpdateGridFromQueue<T>(ConcurrentQueue<T> queue, BindingList<T> displayedList, BindingSource source)
         {
             int added = 0;
 
@@ -155,15 +148,6 @@ namespace Private_universalis_v1
                 column.DataPropertyName = property.Name;
                 column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
 
-                //if (attribute.Width > 0)
-                //{
-                //    column.Width = attribute.Width;
-                //}
-                //else
-                //{
-                //    column.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-                //}
-
                 column.Width = attribute.Width > 0 ? attribute.Width : 120;
 
                 dataGridView.Columns.Add(column);
@@ -172,7 +156,7 @@ namespace Private_universalis_v1
 
         private void Update_item_grid()
         {
-            if (!Enable_live_update) return;
+            if (!uiUpdateTimer.Enabled) return;
 
             var sw = Stopwatch.StartNew();
 
@@ -206,12 +190,6 @@ namespace Private_universalis_v1
 
             Items_Count_box.Text = displayedItems.Count.ToString();
 
-            //if (Items_Grid.Rows.Count > 0)
-            //{
-            //    Items_Grid.FirstDisplayedScrollingRowIndex =
-            //        Items_Grid.Rows.Count - 1;
-            //}
-
             sw.Stop();
 
             Debug.WriteLine($"Items update: {sw.ElapsedMilliseconds} ms");
@@ -219,7 +197,7 @@ namespace Private_universalis_v1
 
         private void Update_sales_grid()
         {
-            if (!Enable_live_update) return;
+            if (!uiUpdateTimer.Enabled) return;
 
             var sw = Stopwatch.StartNew();
 
@@ -245,12 +223,6 @@ namespace Private_universalis_v1
                 _salesSource.ResetBindings(false);
             }
 
-            //if (Sales_Grid.Rows.Count > 0)
-            //{
-            //    Sales_Grid.FirstDisplayedScrollingRowIndex =
-            //        Sales_Grid.Rows.Count - 1;
-            //}
-
             Sales_Count_box.Text = displayedHistory.Count.ToString();
 
             sw.Stop();
@@ -260,7 +232,7 @@ namespace Private_universalis_v1
 
         private void Update_listings_grid()
         {
-            if (!Enable_live_update) return;
+            if (!uiUpdateTimer.Enabled) return;
 
             var sw = Stopwatch.StartNew();
 
@@ -284,12 +256,6 @@ namespace Private_universalis_v1
                 displayedListings.RaiseListChangedEvents = true;
                 _listingsSource.ResetBindings(false);
             }
-
-            //if (Listings_Grid.Rows.Count > 0)
-            //{
-            //    Listings_Grid.FirstDisplayedScrollingRowIndex =
-            //        Listings_Grid.Rows.Count - 1;
-            //}
 
             Listings_Count_box.Text = displayedListings.Count.ToString();
 
