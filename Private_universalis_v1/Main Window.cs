@@ -3,6 +3,9 @@ using System.ComponentModel;
 using System.Linq;
 using System.Reflection;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Collections.Concurrent;
+using System;
 
 namespace Private_universalis_v1
 {
@@ -12,11 +15,24 @@ namespace Private_universalis_v1
         private BindingList<Listing> displayedListings { get; set; } = new();
         private BindingList<Recent_Sale> displayedHistory { get; set; } = new();
 
-        private HashSet<Item> Display_items_hashset { get; set; } = new();
-        private HashSet<Listing> Display_listings_hashset { get; set; } = new();
-        private HashSet<Recent_Sale> Display_history_hashset { get; set; } = new();
+        private readonly BindingSource _itemsSource = new();
+        private readonly BindingSource _listingsSource = new();
+        private readonly BindingSource _salesSource = new();
+
+        private HashSet<string> Display_items_hashset { get; set; } = new();
+        private HashSet<string> Display_listings_hashset { get; set; } = new();
+        private HashSet<string> Display_history_hashset { get; set; } = new();
 
         private bool Enable_live_update = true;
+
+        private readonly Timer uiUpdateTimer = new()
+        {
+            Interval = 250
+        };
+
+        private readonly ConcurrentQueue<Item_on_sale> pendingItems = new();
+        private readonly ConcurrentQueue<Listing> pendingListings = new();
+        private readonly ConcurrentQueue<Recent_Sale> pendingSales = new();
 
         public Main_Window()
         {
@@ -24,15 +40,69 @@ namespace Private_universalis_v1
 
             Items_Grid.Columns.Clear();
 
-            Listings_Grid.DataSource = displayedListings;
-            Items_Grid.DataSource = displayedItems;
-            Sales_Grid.DataSource = displayedHistory;
+            _itemsSource.DataSource = displayedItems;
+            _listingsSource.DataSource = displayedListings;
+            _salesSource.DataSource = displayedHistory;
+
+            Items_Grid.DataSource = _itemsSource;
+            Listings_Grid.DataSource = _listingsSource;
+            Sales_Grid.DataSource = _salesSource;
 
             Enable_live_update = true;
 
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
             Setup_datagrid<Recent_Sale>(Sales_Grid);
+
+            uiUpdateTimer.Tick += UiUpdateTimer_Tick;
+            uiUpdateTimer.Start();
+        }
+
+        private void UiUpdateTimer_Tick(object? sender, EventArgs e)
+        {
+            UpdateGridFromQueue(pendingItems, displayedItems, _itemsSource);
+            UpdateGridFromQueue(pendingListings, displayedListings, _listingsSource);
+            UpdateGridFromQueue(pendingSales, displayedHistory, _salesSource);
+
+
+            UpdateRowCount(Items_Count_box, displayedItems);
+            UpdateRowCount(Listings_Count_box, displayedListings);
+            UpdateRowCount(Sales_Count_box, displayedHistory);
+        }
+
+        private void UpdateRowCount<T>(
+            TextBox textBox,
+            BindingList<T> displayedList)
+        {
+            textBox.Text = displayedList.Count.ToString("N0");
+        }
+
+        private void UpdateGridFromQueue<T>(
+            ConcurrentQueue<T> queue,
+            BindingList<T> displayedList,
+            BindingSource source)
+        {
+            int added = 0;
+
+            displayedList.RaiseListChangedEvents = false;
+
+            try
+            {
+                while (added < 250 && queue.TryDequeue(out var item))
+                {
+                    displayedList.Add(item);
+                    added++;
+                }
+            }
+            finally
+            {
+                displayedList.RaiseListChangedEvents = true;
+            }
+
+            if (added > 0)
+            {
+                source.ResetBindings(false);
+            }
         }
 
         public static void Setup_datagrid<T>(DataGridView dataGridView)
@@ -102,85 +172,130 @@ namespace Private_universalis_v1
 
         private void Update_item_grid()
         {
-            if (Enable_live_update == false) return;
+            if (!Enable_live_update) return;
 
-            foreach(var item in Stored_items_by_id)
+            var sw = Stopwatch.StartNew();
+
+            displayedItems.RaiseListChangedEvents = false;
+
+            try
             {
-                if (Display_items_hashset.Add(item.Value)) {
-                    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)item.Value.item_id], listings = item.Value.listings });
+                foreach (var item in Stored_items_by_id)
+                {
+                    if (Display_items_hashset.Add(item.Value.item_id.ToString()))
+                    {
+                        int? itemId = item.Value.item_id;
+
+                        if (itemId == null) continue;
+
+                        displayedItems.Add(new Item_on_sale()
+                        {
+                            item_id = item.Value.item_id,
+                            Names = Translations.Data[(int)itemId],
+                            listings = item.Value.listings
+                        });
+                    }
                 }
-
-                //if (!displayedItems.Any(x => x.item_id == item.Value.item_id))
-                //{
-                //    int? Item_id = item.Value.item_id;
-                //
-                //    if (Item_id == null) continue;
-                //
-                //    displayedItems.Add(new() { item_id = item.Value.item_id, Names = Translations.Data[(int)Item_id], listings = item.Value.listings });
-                //}
             }
-
-            if (Items_Grid.Rows.Count > 0)
+            finally
             {
-                Items_Grid.FirstDisplayedScrollingRowIndex = Items_Grid.Rows.Count - 1;
+                displayedItems.RaiseListChangedEvents = true;
+
+                _itemsSource.ResetBindings(false);
             }
 
-            Items_Count_box.Text = Items_Grid.RowCount.ToString();
+            Items_Count_box.Text = displayedItems.Count.ToString();
+
+            //if (Items_Grid.Rows.Count > 0)
+            //{
+            //    Items_Grid.FirstDisplayedScrollingRowIndex =
+            //        Items_Grid.Rows.Count - 1;
+            //}
+
+            sw.Stop();
+
+            Debug.WriteLine($"Items update: {sw.ElapsedMilliseconds} ms");
         }
 
         private void Update_sales_grid()
         {
-            if (Enable_live_update == false) return;
+            if (!Enable_live_update) return;
 
-            foreach (var item in Stored_sales_per_world)
+            var sw = Stopwatch.StartNew();
+
+            displayedHistory.RaiseListChangedEvents = false;
+
+            try
             {
-                foreach (var item2 in item.Value)
+                foreach (var item in Stored_sales_per_world)
                 {
-                    if (Display_history_hashset.Add(item2))
+                    foreach (var item2 in item.Value)
                     {
-                        displayedHistory.Add(item2);
+                        if (Display_history_hashset.Add($"{item2.item_id}{item2.timestamp}{item2.worldID}"))
+                        {
+                            displayedHistory.Add(item2);
+                        }
                     }
-
-                    //if (!displayedHistory.Any(x => x.timestamp == item2.timestamp))
-                    //{
-                    //    displayedHistory.Add(item2);
-                    //}
                 }
             }
-
-            if (Sales_Grid.Rows.Count > 0)
+            finally
             {
-                Sales_Grid.FirstDisplayedScrollingRowIndex = Sales_Grid.Rows.Count - 1;
+                displayedHistory.RaiseListChangedEvents = true;
+
+                _salesSource.ResetBindings(false);
             }
 
-            Sales_Count_box.Text = Sales_Grid.RowCount.ToString();
+            //if (Sales_Grid.Rows.Count > 0)
+            //{
+            //    Sales_Grid.FirstDisplayedScrollingRowIndex =
+            //        Sales_Grid.Rows.Count - 1;
+            //}
+
+            Sales_Count_box.Text = displayedHistory.Count.ToString();
+
+            sw.Stop();
+
+            Debug.WriteLine($"sales update: {sw.ElapsedMilliseconds} ms");
         }
 
         private void Update_listings_grid()
         {
-            if (Enable_live_update == false) return;
-            
-            foreach (var Per_world in Stored_listings_per_world)
+            if (!Enable_live_update) return;
+
+            var sw = Stopwatch.StartNew();
+
+            displayedListings.RaiseListChangedEvents = false;
+
+            try
             {
-                foreach (var item in Per_world.Value)
+                foreach (var Per_world in Stored_listings_per_world)
                 {
-                    if (Display_listings_hashset.Add(item))
+                    foreach (var item in Per_world.Value)
                     {
-                        displayedListings.Add(item);
+                        if (Display_listings_hashset.Add(item.listingID))
+                        {
+                            displayedListings.Add(item);
+                        }
                     }
-                    //if (!displayedListings.Any(x => x.listingID == item.listingID))
-                    //{
-                    //    displayedListings.Add(item);
-                    //}
                 }
             }
-
-            if (Listings_Grid.Rows.Count > 0)
+            finally
             {
-                Listings_Grid.FirstDisplayedScrollingRowIndex = Listings_Grid.Rows.Count - 1;
+                displayedListings.RaiseListChangedEvents = true;
+                _listingsSource.ResetBindings(false);
             }
 
-            Listings_Count_box.Text = Listings_Grid.RowCount.ToString();
+            //if (Listings_Grid.Rows.Count > 0)
+            //{
+            //    Listings_Grid.FirstDisplayedScrollingRowIndex =
+            //        Listings_Grid.Rows.Count - 1;
+            //}
+
+            Listings_Count_box.Text = displayedListings.Count.ToString();
+
+            sw.Stop();
+
+            Debug.WriteLine($"listings update: {sw.ElapsedMilliseconds} ms");
         }
     }
 }

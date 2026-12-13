@@ -34,7 +34,7 @@ namespace Private_universalis_v1
 
                     foreach (var item in Listings_request)
                     {
-                        if (Display_listings_hashset.Add(item))
+                        if (Display_listings_hashset.Add(item.listingID))
                         {
                             displayedListings.Add(item);
                         }
@@ -49,7 +49,7 @@ namespace Private_universalis_v1
                     
                     foreach (var item in Listings)
                     {
-                        if (Display_listings_hashset.Add(item))
+                        if (Display_listings_hashset.Add(item.listingID))
                         {
                             displayedListings.Add(item);
                         }
@@ -75,7 +75,7 @@ namespace Private_universalis_v1
 
                     foreach (var item in Recent_sales_request)
                     {
-                        if (Display_history_hashset.Add(item))
+                        if (Display_history_hashset.Add($"{item.item_id}{item.timestamp}{item.worldID}"))
                         {
                             displayedHistory.Add(item);
                         }

@@ -22,7 +22,7 @@ namespace Private_universalis_v1
 
             try
             {
-                await ws.ConnectAsync(new Uri(addr), cts.Token);
+                await ws.ConnectAsync(new Uri(addr), cts.Token).ConfigureAwait(false);
 
                 LogMessage("Connection opened.");
 
@@ -51,7 +51,7 @@ namespace Private_universalis_v1
                         WebSocketMessageType.Binary,
                         true,
                         cts.Token
-                    );
+                    ).ConfigureAwait(false);
                 }
 
                 // Start receiving messages
@@ -103,7 +103,7 @@ namespace Private_universalis_v1
                     result = await ws.ReceiveAsync(
                         new ArraySegment<byte>(buffer),
                         cts.Token
-                    );
+                    ).ConfigureAwait(false);
 
                     if (result.MessageType == WebSocketMessageType.Close)
                         return;
@@ -120,12 +120,12 @@ namespace Private_universalis_v1
 
                     Parse_incomming_message(message);
 
-                    if (Enable_live_update)
-                    {
-                        Update_item_grid();
-                        Update_listings_grid();
-                        Update_sales_grid();
-                    }
+                    //if (Enable_live_update)
+                    //{
+                    //    Update_item_grid();
+                    //    Update_listings_grid();
+                    //    Update_sales_grid();
+                    //}
                 }
                 else if (result.MessageType == WebSocketMessageType.Text)
                 {

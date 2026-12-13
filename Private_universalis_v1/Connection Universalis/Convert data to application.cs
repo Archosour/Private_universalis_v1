@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 
 namespace Private_universalis_v1
 {
@@ -20,111 +22,112 @@ namespace Private_universalis_v1
         /// </summary>
         Dictionary<int, Item> Stored_items_by_id = new();
 
-        private void Handle_items(Root_Listings Incomming_listings)
+        private readonly Dictionary<int, HashSet<string>>ItemListingIds = new();
+
+        private void Handle_items(Root_Listings incomingListings)
         {
             try
             {
-                foreach (var item in Incomming_listings.listings)
+                int itemId = (int)incomingListings.item;
+
+                if (!Stored_items_by_id.TryGetValue(itemId, out var currentItem))
                 {
-                    item.itemID = Incomming_listings.item;
+                    currentItem = new Item
+                    {
+                        item_id = itemId,
+                        listings = new List<Listing>()
+                    };
+
+                    Stored_items_by_id[itemId] = currentItem;
+                    ItemListingIds[itemId] = new HashSet<string>();
+
+                    pendingItems.Enqueue(new Item_on_sale(currentItem));
                 }
 
-                int? Item_id = Incomming_listings.item;
+                var listingIds = ItemListingIds[itemId];
 
-                if (Item_id == null) return;
-
-                if (Stored_items_by_id.TryGetValue((int)Item_id, out Item Current_item) == false)
-                    Stored_items_by_id.Add((int)Item_id, new() { item_id = Item_id, listings = Incomming_listings.listings, Names = Translations.Data[(int)Item_id] } );
-                else
+                foreach (var listing in incomingListings.listings)
                 {
-                    List<Listing> Incomming = Incomming_listings.listings;
+                    listing.itemID = itemId;
+                    listing.worldID = incomingListings.world;
 
-                    List<Listing> New_list = Current_item.listings.Concat(Incomming)
-                        .GroupBy(x => x.listingID)
-                        .Select(g => g.First())
-                        .ToList();
-
-                    Stored_items_by_id[(int)Item_id].listings = New_list;
+                    if (listingIds.Add(listing.listingID))
+                    {
+                        currentItem.listings.Add(listing);
+                    }
                 }
             }
-            catch { }
-            finally
+            catch (Exception ex)
             {
-                Update_item_grid();
+                LogMessage("Error handling items: " + ex.Message);
             }
         }
 
-        private void Handle_sales(Root_Sales Incomming_sales)
+        private readonly Dictionary<int, HashSet<int>> SalesIdsPerWorld = new();
+
+        private void Handle_sales(Root_Sales incomingSales)
         {
             try
             {
-                int? World = Incomming_sales.world;
-
-                if (World == null) return;
-
-                foreach (var item in Incomming_sales.sales)
+                foreach (var sale in incomingSales.sales)
                 {
-                    item.item_id = Incomming_sales.item;
-                    item.worldID = World;
-                }
+                    sale.item_id = incomingSales.item;
+                    sale.worldID = incomingSales.world;
 
-                int? Item_id = Incomming_sales.item;
+                    if (!Stored_sales_per_world.TryGetValue(
+                            (int)sale.worldID, out var storedSales))
+                    {
+                        storedSales = new List<Recent_Sale>();
+                        Stored_sales_per_world[(int)sale.worldID] = storedSales;
+                        SalesIdsPerWorld[(int)sale.worldID] = new HashSet<int>();
+                    }
 
-                if (Item_id == null) return;
+                    var saleIds = SalesIdsPerWorld[(int)sale.worldID];
 
-                if (Stored_sales_per_world.TryGetValue((int)World, out List<Recent_Sale> Current_list) == false)
-                    Stored_sales_per_world.Add((int)World, Incomming_sales.sales);
-                else
-                {
-                    List<Recent_Sale> Incomming = Incomming_sales.sales;
-
-                    List<Recent_Sale> New_list = Current_list.Concat(Incomming)
-                        .GroupBy(x => x.timestamp)
-                        .Select(g => g.First())
-                        .ToList();
-
-                    Stored_sales_per_world[(int)World] = New_list;
+                    if (saleIds.Add((int)sale.timestamp))
+                    {
+                        storedSales.Add(sale);
+                        pendingSales.Enqueue(sale);
+                    }
                 }
             }
-            catch { }
-            finally
+            catch (Exception ex)
             {
-                Update_sales_grid();
+                LogMessage("Error handling sales: " + ex.Message);
             }
         }
+
+        private Dictionary<int, HashSet<string>> ListingIdsByWorld = new();
 
         private void Handle_lisings(Root_Listings listings)
         {
-            try
+            int? world = listings.world;
+
+            if (world == null) return;
+
+            int worldId = world.Value;
+
+            if (!Stored_listings_per_world.TryGetValue(worldId, out var currentList))
             {
-                int? World = listings.world;
-
-                if (World == null) return;
-
-                foreach (var item in listings.listings)
-                {
-                    item.itemID = listings.item;
-                    item.worldID = listings.world;
-                }
-
-                if (Stored_listings_per_world.TryGetValue((int)World, out List<Listing> Current_list) == false)
-                    Stored_listings_per_world.Add((int)World, listings.listings);
-                else
-                {
-                    List<Listing> Incomming = listings.listings;
-
-                    List<Listing> New_list = Current_list.Concat(Incomming)
-                        .GroupBy(x => x.listingID)
-                        .Select(g => g.First())
-                        .ToList();
-
-                    Stored_listings_per_world[(int)World] = New_list;
-                }
+                currentList = new List<Listing>();
+                Stored_listings_per_world.Add(worldId, currentList);
+                ListingIdsByWorld.Add(worldId, new HashSet<string>());
             }
-            catch { }
-            finally
+
+            var ids = ListingIdsByWorld[worldId];
+
+            foreach (var item in listings.listings)
             {
-                Update_listings_grid();
+                item.itemID = listings.item;
+                item.worldID = listings.world;
+
+                string id = item.listingID.ToString();
+
+                if (ids.Add(id))
+                {
+                    currentList.Add(item);
+                    pendingListings.Enqueue(item);
+                }
             }
         }
 

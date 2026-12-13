@@ -75,6 +75,18 @@ namespace Private_universalis_v1
 
     public class Item_on_sale : Item
     {
+        public Item_on_sale(Item Input)
+        {
+            item_id = Input.item_id;
+            listings = Input.listings;
+            sales = Input.sales;
+            Names = Input.Names;
+        }
+
+        public Item_on_sale()
+        {
+        }
+
         [DataGridColumn(Header = "Amount", Width = 50, Visible = true)]
         public int? Amount { get => Get_amount(); }
 
