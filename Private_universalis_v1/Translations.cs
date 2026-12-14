@@ -1,6 +1,7 @@
 // Auto-generated from the supplied JSON file.
 // Contains all entries from the source JSON.
 using System.Collections.Generic;
+using System.Linq;
 
 public sealed class Translation
 {
@@ -12,6 +13,11 @@ public sealed class Translation
 
 public static class Translations
 {
+    public static int? GetTranslationId(string name)
+    {
+        return Data.FirstOrDefault(x => string.Equals(x.Value.En.ToLower(), name.ToLower())).Key;
+    }
+
     public static readonly Dictionary<int, Translation> Data = new()
     {
         [1] = new Translation

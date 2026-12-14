@@ -156,6 +156,7 @@
             this.Item_Name_input_box.Size = new System.Drawing.Size(209, 20);
             this.Item_Name_input_box.TabIndex = 11;
             this.Item_Name_input_box.TextChanged += new System.EventHandler(this.Item_Name_input_box_TextChanged);
+            this.Item_Name_input_box.KeyDown += new System.Windows.Forms.KeyEventHandler(this.Item_Name_input_box_KeyDown);
             // 
             // Main_Window
             // 
