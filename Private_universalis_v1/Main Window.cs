@@ -2,7 +2,6 @@
 using System.ComponentModel;
 using System.Reflection;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Collections.Concurrent;
 using System;
 
@@ -12,19 +11,17 @@ namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
-        private BindingList<Item_on_sale> displayedItems { get; set; } = new();
-        private BindingList<Listing> displayedListings { get; set; } = new();
-        private BindingList<Recent_Sale> displayedHistory { get; set; } = new();
+        private BindingList<Item_on_sale> displayedItems { get; set; } = [];
+        private BindingList<Listing> displayedListings { get; set; } = [];
+        private BindingList<Recent_Sale> displayedHistory { get; set; } = [];
 
-        private BindingSource _itemsSource { get; set; } = new();
-        private BindingSource _listingsSource { get; set; } = new();
-        private BindingSource _salesSource { get; set; } = new();
+        private BindingSource _itemsSource { get; set; } = [];
+        private BindingSource _listingsSource { get; set; } = [];
+        private BindingSource _salesSource { get; set; } = [];
 
-        private HashSet<string> Display_items_hashset { get; set; } = new();
-        private HashSet<string> Display_listings_hashset { get; set; } = new();
-        private HashSet<string> Display_history_hashset { get; set; } = new();
-
-        //private bool Enable_live_update { get; set; } = true;
+        private HashSet<string> Display_items_hashset { get; set; } = [];
+        private HashSet<string> Display_listings_hashset { get; set; } = [];
+        private HashSet<string> Display_history_hashset { get; set; } = [];
 
         private readonly Timer uiUpdateTimer = new()
         {
@@ -130,7 +127,6 @@ namespace Private_universalis_v1
 
             _listingsSource.ResetBindings(false);
 
-
             // Restore sales
             displayedHistory.RaiseListChangedEvents = false;
 
@@ -214,118 +210,6 @@ namespace Private_universalis_v1
 
                 dataGridView.Columns.Add(column);
             }
-        }
-
-        private void Update_item_grid()
-        {
-            if (!uiUpdateTimer.Enabled) return;
-
-            var sw = Stopwatch.StartNew();
-
-            displayedItems.RaiseListChangedEvents = false;
-
-            try
-            {
-                foreach (var item in Stored_items_by_id)
-                {
-                    if (Display_items_hashset.Add(item.Value.item_id.ToString()))
-                    {
-                        int? itemId = item.Value.item_id;
-
-                        if (itemId == null) continue;
-
-                        displayedItems.Add(new Item_on_sale()
-                        {
-                            item_id = item.Value.item_id,
-                            Names = Translations.Data[(int)itemId],
-                            listings = item.Value.listings
-                        });
-                    }
-                }
-            }
-            finally
-            {
-                displayedItems.RaiseListChangedEvents = true;
-
-                _itemsSource.ResetBindings(false);
-            }
-
-            Items_Count_box.Text = displayedItems.Count.ToString();
-
-            sw.Stop();
-
-            Debug.WriteLine($"Items update: {sw.ElapsedMilliseconds} ms");
-        }
-
-        private void Update_sales_grid()
-        {
-            if (!uiUpdateTimer.Enabled) return;
-
-            var sw = Stopwatch.StartNew();
-
-            displayedHistory.RaiseListChangedEvents = false;
-
-            try
-            {
-                foreach (var item in Stored_sales_per_world)
-                {
-                    foreach (var item2 in item.Value)
-                    {
-                        if (Display_history_hashset.Add($"{item2.item_id}{item2.timestamp}{item2.worldID}"))
-                        {
-                            displayedHistory.Add(item2);
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                displayedHistory.RaiseListChangedEvents = true;
-
-                _salesSource.ResetBindings(false);
-            }
-
-            Sales_Count_box.Text = displayedHistory.Count.ToString();
-
-            sw.Stop();
-
-            Debug.WriteLine($"sales update: {sw.ElapsedMilliseconds} ms");
-        }
-
-        private void Update_listings_grid()
-        {
-            if (!uiUpdateTimer.Enabled) return;
-
-            var sw = Stopwatch.StartNew();
-
-            displayedListings.RaiseListChangedEvents = false;
-
-            try
-            {
-                foreach (var Per_world in Stored_listings_per_world)
-                {
-                    foreach (var item in Per_world.Value)
-                    {
-                        if (item == null || item.listingID == null) continue;
-
-                        if (Display_listings_hashset.Add(item.listingID))
-                        {
-                            displayedListings.Add(item);
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                displayedListings.RaiseListChangedEvents = true;
-                _listingsSource.ResetBindings(false);
-            }
-
-            Listings_Count_box.Text = displayedListings.Count.ToString();
-
-            sw.Stop();
-
-            Debug.WriteLine($"listings update: {sw.ElapsedMilliseconds} ms");
         }
     }
 }

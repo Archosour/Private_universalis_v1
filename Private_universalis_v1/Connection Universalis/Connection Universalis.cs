@@ -13,6 +13,8 @@ namespace Private_universalis_v1
         private ClientWebSocket ws;
         private CancellationTokenSource cts;
 
+        private readonly bool Run_max_load = true;
+
         private async Task ConnectWebSocket()
         {
             const string addr = "wss://universalis.app/api/ws";
@@ -26,17 +28,22 @@ namespace Private_universalis_v1
 
                 LogMessage("Connection opened.");
 
-                //var channels = new[]
-                //{
-                //    "listings/add{world=36}",
-                //    "sales/add{world=36}"
-                //};
-
-                var channels = new[]
+                string[] channels;
+                
+                if (Run_max_load)
                 {
-                    "listings/add",
-                    "sales/add"
-                };
+                    channels = [
+                        "listings/add",
+                        "sales/add"
+                    ];
+                }
+                else
+                {
+                    channels = [
+                        "listings/add{world=36}",
+                        "sales/add{world=36}"
+                    ];
+                }
 
                 foreach (var channel in channels)
                 {
@@ -119,13 +126,6 @@ namespace Private_universalis_v1
                     );
 
                     Parse_incomming_message(message);
-
-                    //if (Enable_live_update)
-                    //{
-                    //    Update_item_grid();
-                    //    Update_listings_grid();
-                    //    Update_sales_grid();
-                    //}
                 }
                 else if (result.MessageType == WebSocketMessageType.Text)
                 {

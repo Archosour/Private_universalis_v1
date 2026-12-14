@@ -8,12 +8,12 @@ namespace Private_universalis_v1
         /// <summary>
         /// Listing sorted by orign world
         /// </summary>
-        private readonly Dictionary<int, List<Listing>> Stored_listings_per_world = new();
+        private readonly Dictionary<int, List<Listing>> Stored_listings_per_world = [];
 
         /// <summary>
         /// Sales sorted by orign world
         /// </summary>
-        private readonly Dictionary<int, List<Recent_Sale>> Stored_sales_per_world = new();
+        private readonly Dictionary<int, List<Recent_Sale>> Stored_sales_per_world = [];
 
         /// <summary>
         /// Items stored by itemId
@@ -23,6 +23,8 @@ namespace Private_universalis_v1
         private readonly Dictionary<int, HashSet<string>>ItemListingIds = [];
 
         private readonly Dictionary<int, HashSet<string>> ListingIdsByWorld = [];
+
+        private readonly Dictionary<int, HashSet<int>> SalesIdsPerWorld = [];
 
         private void Handle_items(Root_Listings incomingListings)
         {
@@ -63,8 +65,6 @@ namespace Private_universalis_v1
                 LogMessage("Error handling items: " + ex.Message);
             }
         }
-
-        private readonly Dictionary<int, HashSet<int>> SalesIdsPerWorld = new();
 
         private void Handle_sales(Root_Sales incomingSales)
         {
@@ -129,6 +129,5 @@ namespace Private_universalis_v1
                 }
             }
         }
-
     }
 }

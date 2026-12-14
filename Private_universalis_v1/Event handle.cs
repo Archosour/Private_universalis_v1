@@ -17,8 +17,6 @@ namespace Private_universalis_v1
 
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
-            // Asynchronous GET request
-
             try
             {
                 var Response = await Get_listings("lich", Item_id);
@@ -79,7 +77,7 @@ namespace Private_universalis_v1
             
         }
 
-        private async void btnConnect_Click(object sender, EventArgs e)
+        private async void Button_connect_click(object sender, EventArgs e)
         {
             btnConnect.Enabled = false;
             uiUpdateTimer.Enabled = true;
@@ -94,7 +92,7 @@ namespace Private_universalis_v1
             }
         }
 
-        private void btnDisconnect_Click(object sender, EventArgs e)
+        private void Button_disconnect_click(object sender, EventArgs e)
         {
             if (ws == null) return;
 
