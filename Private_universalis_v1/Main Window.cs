@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System;
+using System.Linq;
 
 #nullable enable
 
@@ -32,6 +33,9 @@ namespace Private_universalis_v1
         private ConcurrentQueue<Listing> pendingListings { get; set; } = new();
         private ConcurrentQueue<Recent_Sale> pendingSales { get; set; } = new();
 
+        private List<string> _allTranslations;
+        private bool _updating;
+
         public Main_Window()
         {
             InitializeComponent();
@@ -46,14 +50,17 @@ namespace Private_universalis_v1
             Listings_Grid.DataSource = _listingsSource;
             Sales_Grid.DataSource = _salesSource;
 
-            //Enable_live_update = true;
-
             Setup_datagrid<Item_on_sale>(Items_Grid);
             Setup_datagrid<Listing>(Listings_Grid);
             Setup_datagrid<Recent_Sale>(Sales_Grid);
 
             uiUpdateTimer.Tick += UiUpdateTimer_Tick;
             uiUpdateTimer.Start();
+
+            _allTranslations = Translations.Data.Values.Select(t => t.En.ToLower()).OrderBy(x => x).ToList();
+
+            Item_Name_dropdown_box.DropDownStyle = ComboBoxStyle.DropDownList;
+            Item_Name_dropdown_box.AutoCompleteMode = AutoCompleteMode.None;
         }
 
         private void UiUpdateTimer_Tick(object? sender, EventArgs e)
@@ -211,5 +218,7 @@ namespace Private_universalis_v1
                 dataGridView.Columns.Add(column);
             }
         }
+
+        
     }
 }

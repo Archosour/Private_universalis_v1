@@ -38,6 +38,8 @@
             this.Sales_Count_box = new System.Windows.Forms.TextBox();
             this.Listings_Count_box = new System.Windows.Forms.TextBox();
             this.Items_Count_box = new System.Windows.Forms.TextBox();
+            this.Item_Name_dropdown_box = new System.Windows.Forms.ComboBox();
+            this.Item_Name_input_box = new System.Windows.Forms.TextBox();
             ((System.ComponentModel.ISupportInitialize)(this.Items_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Sales_Grid)).BeginInit();
@@ -56,7 +58,7 @@
             // 
             this.btnConnect.Location = new System.Drawing.Point(12, 10);
             this.btnConnect.Name = "btnConnect";
-            this.btnConnect.Size = new System.Drawing.Size(75, 23);
+            this.btnConnect.Size = new System.Drawing.Size(104, 23);
             this.btnConnect.TabIndex = 1;
             this.btnConnect.Text = "Connect";
             this.btnConnect.UseVisualStyleBackColor = true;
@@ -64,9 +66,9 @@
             // 
             // btnDisconnect
             // 
-            this.btnDisconnect.Location = new System.Drawing.Point(93, 10);
+            this.btnDisconnect.Location = new System.Drawing.Point(122, 10);
             this.btnDisconnect.Name = "btnDisconnect";
-            this.btnDisconnect.Size = new System.Drawing.Size(75, 23);
+            this.btnDisconnect.Size = new System.Drawing.Size(99, 23);
             this.btnDisconnect.TabIndex = 2;
             this.btnDisconnect.Text = "Disconnect";
             this.btnDisconnect.UseVisualStyleBackColor = true;
@@ -111,7 +113,7 @@
             // 
             this.Enable_live_update_button.Location = new System.Drawing.Point(12, 39);
             this.Enable_live_update_button.Name = "Enable_live_update_button";
-            this.Enable_live_update_button.Size = new System.Drawing.Size(156, 23);
+            this.Enable_live_update_button.Size = new System.Drawing.Size(209, 23);
             this.Enable_live_update_button.TabIndex = 6;
             this.Enable_live_update_button.Text = "Update Live";
             this.Enable_live_update_button.UseVisualStyleBackColor = true;
@@ -119,30 +121,49 @@
             // 
             // Sales_Count_box
             // 
-            this.Sales_Count_box.Location = new System.Drawing.Point(12, 120);
+            this.Sales_Count_box.Location = new System.Drawing.Point(12, 330);
             this.Sales_Count_box.Name = "Sales_Count_box";
             this.Sales_Count_box.Size = new System.Drawing.Size(156, 20);
             this.Sales_Count_box.TabIndex = 7;
             // 
             // Listings_Count_box
             // 
-            this.Listings_Count_box.Location = new System.Drawing.Point(12, 94);
+            this.Listings_Count_box.Location = new System.Drawing.Point(12, 304);
             this.Listings_Count_box.Name = "Listings_Count_box";
             this.Listings_Count_box.Size = new System.Drawing.Size(156, 20);
             this.Listings_Count_box.TabIndex = 8;
             // 
             // Items_Count_box
             // 
-            this.Items_Count_box.Location = new System.Drawing.Point(12, 68);
+            this.Items_Count_box.Location = new System.Drawing.Point(12, 278);
             this.Items_Count_box.Name = "Items_Count_box";
             this.Items_Count_box.Size = new System.Drawing.Size(156, 20);
             this.Items_Count_box.TabIndex = 9;
+            // 
+            // Item_Name_dropdown_box
+            // 
+            this.Item_Name_dropdown_box.FormattingEnabled = true;
+            this.Item_Name_dropdown_box.Location = new System.Drawing.Point(12, 94);
+            this.Item_Name_dropdown_box.Name = "Item_Name_dropdown_box";
+            this.Item_Name_dropdown_box.Size = new System.Drawing.Size(209, 21);
+            this.Item_Name_dropdown_box.TabIndex = 10;
+            this.Item_Name_dropdown_box.SelectedIndexChanged += new System.EventHandler(this.Item_Name_dropdown_box_SelectedIndexChanged);
+            // 
+            // Item_Name_input_box
+            // 
+            this.Item_Name_input_box.Location = new System.Drawing.Point(12, 68);
+            this.Item_Name_input_box.Name = "Item_Name_input_box";
+            this.Item_Name_input_box.Size = new System.Drawing.Size(209, 20);
+            this.Item_Name_input_box.TabIndex = 11;
+            this.Item_Name_input_box.TextChanged += new System.EventHandler(this.Item_Name_input_box_TextChanged);
             // 
             // Main_Window
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1780, 1083);
+            this.Controls.Add(this.Item_Name_input_box);
+            this.Controls.Add(this.Item_Name_dropdown_box);
             this.Controls.Add(this.Items_Count_box);
             this.Controls.Add(this.Listings_Count_box);
             this.Controls.Add(this.Sales_Count_box);
@@ -175,6 +196,8 @@
         private System.Windows.Forms.TextBox Sales_Count_box;
         private System.Windows.Forms.TextBox Listings_Count_box;
         private System.Windows.Forms.TextBox Items_Count_box;
+        private System.Windows.Forms.ComboBox Item_Name_dropdown_box;
+        private System.Windows.Forms.TextBox Item_Name_input_box;
     }
 }
 

@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows.Forms;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace Private_universalis_v1
 {
@@ -113,6 +115,59 @@ namespace Private_universalis_v1
             RestoreAllLiveData();
 
             uiUpdateTimer.Enabled = true;
+        }
+
+        private void Item_Name_input_box_TextUpdate(object sender, EventArgs e)
+        {
+            if (_updating) return;
+
+            _updating = true;
+
+            string search = Item_Name_dropdown_box.Text;
+            int cursor = Item_Name_dropdown_box.SelectionStart;
+
+            var filtered = _allTranslations
+                .Where(x => x.Contains(search))
+                .ToList();
+
+            Item_Name_dropdown_box.DataSource = filtered;
+
+            Item_Name_dropdown_box.Text = search;
+            Item_Name_dropdown_box.SelectionStart = cursor;
+            Item_Name_dropdown_box.SelectionLength = 0;
+
+            Item_Name_dropdown_box.DroppedDown = true;
+
+            _updating = false;
+        }
+
+        private void Item_Name_dropdown_box_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (Item_Name_dropdown_box.SelectedItem == null) return;
+
+            Item_Name_dropdown_box.Text = Item_Name_dropdown_box.SelectedItem.ToString();
+            Item_Name_dropdown_box.Visible = false;
+        }
+
+        private void Item_Name_input_box_TextChanged(object sender, EventArgs e)
+        {
+            string search = Item_Name_input_box.Text;
+
+            Item_Name_dropdown_box.BeginUpdate();
+
+            Item_Name_dropdown_box.Items.Clear();
+
+            foreach (var translation in _allTranslations)
+            {
+                if (translation.Contains(search))
+                {
+                    Item_Name_dropdown_box.Items.Add(translation);
+                }
+            }
+
+            Item_Name_dropdown_box.EndUpdate();
+
+            Item_Name_dropdown_box.Visible = Item_Name_dropdown_box.Items.Count > 0;
         }
     }
 }
