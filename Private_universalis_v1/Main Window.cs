@@ -6,6 +6,8 @@ using System.Diagnostics;
 using System.Collections.Concurrent;
 using System;
 
+#nullable enable
+
 namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
@@ -112,6 +114,8 @@ namespace Private_universalis_v1
                 {
                     foreach (var listing in world)
                     {
+                        if (listing == null || listing.listingID == null) continue;
+
                         if (Display_listings_hashset.Add(listing.listingID))
                         {
                             displayedListings.Add(listing);
@@ -302,6 +306,8 @@ namespace Private_universalis_v1
                 {
                     foreach (var item in Per_world.Value)
                     {
+                        if (item == null || item.listingID == null) continue;
+
                         if (Display_listings_hashset.Add(item.listingID))
                         {
                             displayedListings.Add(item);

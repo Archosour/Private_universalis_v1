@@ -9,10 +9,8 @@ namespace Private_universalis_v1
     {
         private async void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0 || e.ColumnIndex < 0)
-                return;
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
 
-            //Enable_live_update = false;
             uiUpdateTimer.Enabled = false;
 
             var row = Items_Grid.Rows[e.RowIndex];
@@ -27,7 +25,6 @@ namespace Private_universalis_v1
 
                 try
                 {
-
                     List<Listing> Listings_request = Response.Listings;
                     displayedListings.Clear();
                     Display_listings_hashset.Clear();
@@ -38,11 +35,6 @@ namespace Private_universalis_v1
                         {
                             displayedListings.Add(item);
                         }
-
-                        //if (!displayedListings.Any(x => x.listingID == item.listingID))
-                        //{
-                        //    displayedListings.Add(item);
-                        //}
                     }
 
                     List<Listing> Listings = Stored_items_by_id[Item_id].listings;
@@ -53,11 +45,6 @@ namespace Private_universalis_v1
                         {
                             displayedListings.Add(item);
                         }
-
-                        //if (!displayedListings.Any(x => x.listingID == item.listingID))
-                        //{
-                        //    displayedListings.Add(item);
-                        //}
                     }
 
                 }
@@ -68,7 +55,6 @@ namespace Private_universalis_v1
 
                 try
                 {
-                    
                     List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
                     displayedHistory.Clear();
                     Display_history_hashset.Clear();
@@ -79,10 +65,6 @@ namespace Private_universalis_v1
                         {
                             displayedHistory.Add(item);
                         }
-                        //if (!displayedHistory.Any(x => x.timestamp == item.timestamp))
-                        //{
-                        //    displayedHistory.Add(item);
-                        //}
                     }
                 }
                 catch (Exception ex)
@@ -112,18 +94,13 @@ namespace Private_universalis_v1
             }
         }
 
-        private async void btnDisconnect_Click(object sender, EventArgs e)
+        private void btnDisconnect_Click(object sender, EventArgs e)
         {
-            if (ws == null)
-                return;
+            if (ws == null) return;
 
             try
             {
-                // Stop the receive loop
                 cts?.Cancel();
-
-                // Don't call CloseOutputAsync here.
-                // The connection may already have been closed by the server.
 
                 LogMessage("Disconnecting...");
             }
