@@ -98,6 +98,64 @@ namespace Private_universalis_v1
             }
         }
 
+        private void RestoreAllLiveData()
+        {
+            // Restore listings
+            displayedListings.RaiseListChangedEvents = false;
+
+            try
+            {
+                displayedListings.Clear();
+                Display_listings_hashset.Clear();
+
+                foreach (var world in Stored_listings_per_world.Values)
+                {
+                    foreach (var listing in world)
+                    {
+                        if (Display_listings_hashset.Add(listing.listingID))
+                        {
+                            displayedListings.Add(listing);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                displayedListings.RaiseListChangedEvents = true;
+            }
+
+            _listingsSource.ResetBindings(false);
+
+
+            // Restore sales
+            displayedHistory.RaiseListChangedEvents = false;
+
+            try
+            {
+                displayedHistory.Clear();
+                Display_history_hashset.Clear();
+
+                foreach (var world in Stored_sales_per_world.Values)
+                {
+                    foreach (var sale in world)
+                    {
+                        string key = $"{sale.item_id}{sale.timestamp}{sale.worldID}";
+
+                        if (Display_history_hashset.Add(key))
+                        {
+                            displayedHistory.Add(sale);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                displayedHistory.RaiseListChangedEvents = true;
+            }
+
+            _salesSource.ResetBindings(false);
+        }
+
         public static void Setup_datagrid<T>(DataGridView dataGridView)
         {
             dataGridView.Columns.Clear();

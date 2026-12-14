@@ -135,7 +135,7 @@ namespace Private_universalis_v1
 
         private void Enable_live_update_button_Click(object sender, EventArgs e)
         {
-            //Enable_live_update = true;
+            RestoreAllLiveData();
 
             uiUpdateTimer.Enabled = true;
         }
