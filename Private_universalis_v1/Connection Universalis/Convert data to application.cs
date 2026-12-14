@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 
 namespace Private_universalis_v1
 {
@@ -10,19 +8,21 @@ namespace Private_universalis_v1
         /// <summary>
         /// Listing sorted by orign world
         /// </summary>
-        Dictionary<int, List<Listing>> Stored_listings_per_world = new();
+        private readonly Dictionary<int, List<Listing>> Stored_listings_per_world = new();
 
         /// <summary>
         /// Sales sorted by orign world
         /// </summary>
-        Dictionary<int, List<Recent_Sale>> Stored_sales_per_world = new();
+        private readonly Dictionary<int, List<Recent_Sale>> Stored_sales_per_world = new();
 
         /// <summary>
         /// Items stored by itemId
         /// </summary>
-        Dictionary<int, Item> Stored_items_by_id = new();
+        private readonly Dictionary<int, Item> Stored_items_by_id = [];
 
-        private readonly Dictionary<int, HashSet<string>>ItemListingIds = new();
+        private readonly Dictionary<int, HashSet<string>>ItemListingIds = [];
+
+        private readonly Dictionary<int, HashSet<string>> ListingIdsByWorld = [];
 
         private void Handle_items(Root_Listings incomingListings)
         {
@@ -35,11 +35,12 @@ namespace Private_universalis_v1
                     currentItem = new Item
                     {
                         item_id = itemId,
-                        listings = new List<Listing>()
+                        listings = [],
+                        Names = Translations.Data[itemId]
                     };
 
                     Stored_items_by_id[itemId] = currentItem;
-                    ItemListingIds[itemId] = new HashSet<string>();
+                    ItemListingIds[itemId] = [];
 
                     pendingItems.Enqueue(new Item_on_sale(currentItem));
                 }
@@ -77,9 +78,9 @@ namespace Private_universalis_v1
                     if (!Stored_sales_per_world.TryGetValue(
                             (int)sale.worldID, out var storedSales))
                     {
-                        storedSales = new List<Recent_Sale>();
+                        storedSales = [];
                         Stored_sales_per_world[(int)sale.worldID] = storedSales;
-                        SalesIdsPerWorld[(int)sale.worldID] = new HashSet<int>();
+                        SalesIdsPerWorld[(int)sale.worldID] = [];
                     }
 
                     var saleIds = SalesIdsPerWorld[(int)sale.worldID];
@@ -97,8 +98,6 @@ namespace Private_universalis_v1
             }
         }
 
-        private Dictionary<int, HashSet<string>> ListingIdsByWorld = new();
-
         private void Handle_lisings(Root_Listings listings)
         {
             int? world = listings.world;
@@ -109,9 +108,9 @@ namespace Private_universalis_v1
 
             if (!Stored_listings_per_world.TryGetValue(worldId, out var currentList))
             {
-                currentList = new List<Listing>();
+                currentList = [];
                 Stored_listings_per_world.Add(worldId, currentList);
-                ListingIdsByWorld.Add(worldId, new HashSet<string>());
+                ListingIdsByWorld.Add(worldId, []);
             }
 
             var ids = ListingIdsByWorld[worldId];
