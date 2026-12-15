@@ -20,72 +20,13 @@ namespace Private_universalis_v1
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
             Setup_listings_from_request(Item_id);
-
-            //try
-            //{
-            //    var Response = await Get_listings("lich", Item_id);
-            //
-            //    try
-            //    {
-            //        List<Listing> Listings_request = Response.Listings;
-            //        displayedListings.Clear();
-            //        Display_listings_hashset.Clear();
-            //
-            //        foreach (var item in Listings_request)
-            //        {
-            //            if (Display_listings_hashset.Add(item.listingID))
-            //            {
-            //                displayedListings.Add(item);
-            //            }
-            //        }
-            //
-            //        List<Listing> Listings = Stored_items_by_id[Item_id].listings;
-            //        
-            //        foreach (var item in Listings)
-            //        {
-            //            if (Display_listings_hashset.Add(item.listingID))
-            //            {
-            //                displayedListings.Add(item);
-            //            }
-            //        }
-            //
-            //    }
-            //    catch (Exception ex)
-            //    {
-            //        Debug.WriteLine(ex);
-            //    }
-            //
-            //    try
-            //    {
-            //        List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
-            //        displayedHistory.Clear();
-            //        Display_history_hashset.Clear();
-            //
-            //        foreach (var item in Recent_sales_request)
-            //        {
-            //            if (Display_history_hashset.Add($"{item.item_id}{item.timestamp}{item.worldID}"))
-            //            {
-            //                displayedHistory.Add(item);
-            //            }
-            //        }
-            //    }
-            //    catch (Exception ex)
-            //    {
-            //        Debug.WriteLine(ex);
-            //    }
-            //}
-            //catch (Exception ex)
-            //{
-            //    Debug.WriteLine(ex);
-            //}
-            
         }
 
-        private async void Setup_listings_from_request(int Item_id)
+        private async void Setup_listings_from_request(int Item_id, string Region = "europe")
         {
             try
             {
-                var Response = await Get_listings("lich", Item_id);
+                var Response = await Get_listings(Region, Item_id);
 
                 try
                 {
@@ -130,6 +71,15 @@ namespace Private_universalis_v1
                             displayedHistory.Add(item);
                         }
                     }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(ex);
+                }
+
+                try
+                {
+                    Fill_server_boxes(Response.Listings);
                 }
                 catch (Exception ex)
                 {

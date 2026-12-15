@@ -63,6 +63,147 @@ namespace Private_universalis_v1
             Item_Name_dropdown_box.AutoCompleteMode = AutoCompleteMode.None;
         }
 
+        private Dictionary<string, int> Cheapest_listings = new()
+        {
+            // Light
+            {"lich", int.MaxValue},
+            {"alpha", int.MaxValue},
+            {"odin", int.MaxValue},
+            {"phoenix", int.MaxValue},
+            {"raiden", int.MaxValue},
+            {"shiva", int.MaxValue},
+            {"twintania", int.MaxValue},
+            {"zodiark", int.MaxValue},
+
+            // Chaos
+            {"cerberus", int.MaxValue},
+            {"louisoix", int.MaxValue},
+            {"moogle", int.MaxValue},
+            {"omega", int.MaxValue},
+            {"phantom", int.MaxValue},
+            {"ragnarok", int.MaxValue},
+            {"sagittarius", int.MaxValue},
+            {"spriggan", int.MaxValue},
+        };
+
+        private void Fill_server_boxes(List<Listing> Listings)
+        {
+            foreach (var values in Cheapest_listings)
+            {
+                values.Value = int.MaxValue;
+            }
+
+            foreach (Listing listing in Listings)
+            {
+                if (listing.pricePerUnit == null) continue;
+
+                if (listing.pricePerUnit < Cheapest_listings[listing.worldName.ToLower()])
+                {
+                    Cheapest_listings[listing.worldName.ToLower()] = (int)listing.pricePerUnit;
+                }
+
+                switch (listing.worldName.ToLower())
+                {
+                    case "lich":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Lich_Box.Text = Cheapest_listings["lich"].ToString();
+                        }
+                        break;
+                    case "alpha":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Alpha_Box.Text = Cheapest_listings["alpha"].ToString();
+                        }
+                        break;
+                    case "odin":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Odin_Box.Text = Cheapest_listings["odin"].ToString();
+                        }
+                        break;
+                    case "phoenix":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Phoenix_Box.Text = Cheapest_listings["phoenix"].ToString();
+                        }
+                        break;
+                    case "raiden":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Raiden_Box.Text = Cheapest_listings["raiden"].ToString();
+                        }
+                        break;
+                    case "shiva":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Shiva_Box.Text = Cheapest_listings["shiva"].ToString();
+                        }
+                        break;
+                    case "twintania":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Twintania_Box.Text = Cheapest_listings["twintania"].ToString();
+                        }
+                        break;
+                    case "zodiark":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Zodiark_Box.Text = Cheapest_listings["zodiark"].ToString();
+                        }
+                        break;
+                    case "cerberus":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Cerberus_Box.Text = Cheapest_listings["cerberus"].ToString();
+                        }
+                        break;
+                    case "louisoix":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Louisoix_Box.Text = Cheapest_listings["louisoix"].ToString();
+                        }
+                        break;
+                    case "moogle":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Moogle_Box.Text = Cheapest_listings["moogle"].ToString();
+                        }
+                        break;
+                    case "omega":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Omega_Box.Text = Cheapest_listings["omega"].ToString();
+                        }
+                        break;
+                    case "phantom":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Phantom_Box.Text = Cheapest_listings["phantom"].ToString();
+                        }
+                        break;
+                    case "ragnarok":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Ragnarok_Box.Text = Cheapest_listings["ragnarok"].ToString();
+                        }
+                        break;
+                    case "sagittarius":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Sagittarius_Box.Text = Cheapest_listings["sagittarius"].ToString();
+                        }
+                        break;
+                    case "spriggan":
+                        if (listing.pricePerUnit < int.MaxValue)
+                        {
+                            Spriggan_Box.Text = Cheapest_listings["spriggan"].ToString();
+                        }
+                        break;
+                }
+            }
+        }
+
         private void UiUpdateTimer_Tick(object? sender, EventArgs e)
         {
             UpdateGridFromQueue(pendingItems, displayedItems, _itemsSource);
