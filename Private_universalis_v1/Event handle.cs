@@ -20,6 +20,7 @@ namespace Private_universalis_v1
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
             Setup_listings_from_request(Item_id);
+            Setup_listings_from_request(Item_id, "north-america");
         }
 
         private async void Setup_listings_from_request(int Item_id, string Region = "europe")
@@ -42,15 +43,19 @@ namespace Private_universalis_v1
                         }
                     }
 
-                    List<Listing> Listings = Stored_items_by_id[Item_id].listings;
-
-                    foreach (var item in Listings)
+                    if (Stored_items_by_id.TryGetValue(Item_id, out Item value))
                     {
-                        if (Display_listings_hashset.Add(item.listingID))
+                        List<Listing> Listings = value.listings;
+
+                        foreach (var item in Listings)
                         {
-                            displayedListings.Add(item);
+                            if (Display_listings_hashset.Add(item.listingID))
+                            {
+                                displayedListings.Add(item);
+                            }
                         }
                     }
+                    
 
                 }
                 catch (Exception ex)
@@ -163,6 +168,7 @@ namespace Private_universalis_v1
 
             int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
             Setup_listings_from_request(Item_id);
+            Setup_listings_from_request(Item_id, "north-america");
         }
 
         private void Item_Name_input_box_KeyDown(object sender, KeyEventArgs e)
@@ -175,11 +181,13 @@ namespace Private_universalis_v1
                 {
                     int Item_id = (int)Translations.GetTranslationId(Item_Name_dropdown_box.SelectedItem.ToString());
                     Setup_listings_from_request(Item_id);
+                    Setup_listings_from_request(Item_id, "north-america");
                 }
                 else
                 {
                     int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
                     Setup_listings_from_request(Item_id);
+                    Setup_listings_from_request(Item_id, "north-america");
                 }
             }
         }

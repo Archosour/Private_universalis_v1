@@ -58,8 +58,8 @@
             this.Zodiark_Button = new System.Windows.Forms.Button();
             this.Cerberus_Box = new System.Windows.Forms.TextBox();
             this.Cerberus_Button = new System.Windows.Forms.Button();
-            this.textBox10 = new System.Windows.Forms.TextBox();
-            this.button9 = new System.Windows.Forms.Button();
+            this.Adamantoise_Box = new System.Windows.Forms.TextBox();
+            this.Adamantoise_Button = new System.Windows.Forms.Button();
             this.textBox11 = new System.Windows.Forms.TextBox();
             this.button10 = new System.Windows.Forms.Button();
             this.textBox12 = new System.Windows.Forms.TextBox();
@@ -68,56 +68,56 @@
             this.button12 = new System.Windows.Forms.Button();
             this.textBox14 = new System.Windows.Forms.TextBox();
             this.button13 = new System.Windows.Forms.Button();
-            this.textBox15 = new System.Windows.Forms.TextBox();
-            this.button14 = new System.Windows.Forms.Button();
+            this.Cactuar_Box = new System.Windows.Forms.TextBox();
+            this.Cactuar_Button = new System.Windows.Forms.Button();
             this.Louisoix_Box = new System.Windows.Forms.TextBox();
             this.Louisoix_Button = new System.Windows.Forms.Button();
             this.textBox17 = new System.Windows.Forms.TextBox();
             this.button16 = new System.Windows.Forms.Button();
             this.textBox18 = new System.Windows.Forms.TextBox();
             this.button17 = new System.Windows.Forms.Button();
-            this.textBox19 = new System.Windows.Forms.TextBox();
-            this.button18 = new System.Windows.Forms.Button();
+            this.Faerie_Box = new System.Windows.Forms.TextBox();
+            this.Faerie_Button = new System.Windows.Forms.Button();
             this.Moogle_Box = new System.Windows.Forms.TextBox();
             this.Moogle_Button = new System.Windows.Forms.Button();
             this.textBox21 = new System.Windows.Forms.TextBox();
             this.button20 = new System.Windows.Forms.Button();
             this.textBox22 = new System.Windows.Forms.TextBox();
             this.button21 = new System.Windows.Forms.Button();
-            this.textBox23 = new System.Windows.Forms.TextBox();
-            this.button22 = new System.Windows.Forms.Button();
+            this.Gilgamesh_Box = new System.Windows.Forms.TextBox();
+            this.Gilgamesh_Button = new System.Windows.Forms.Button();
             this.Omega_Box = new System.Windows.Forms.TextBox();
             this.Omega_Button = new System.Windows.Forms.Button();
             this.textBox25 = new System.Windows.Forms.TextBox();
             this.button24 = new System.Windows.Forms.Button();
             this.textBox26 = new System.Windows.Forms.TextBox();
             this.button25 = new System.Windows.Forms.Button();
-            this.textBox27 = new System.Windows.Forms.TextBox();
-            this.button26 = new System.Windows.Forms.Button();
+            this.Siren_Box = new System.Windows.Forms.TextBox();
+            this.Siren_Button = new System.Windows.Forms.Button();
             this.Spriggan_Box = new System.Windows.Forms.TextBox();
             this.Spriggan_Button = new System.Windows.Forms.Button();
             this.textBox29 = new System.Windows.Forms.TextBox();
             this.button28 = new System.Windows.Forms.Button();
             this.textBox30 = new System.Windows.Forms.TextBox();
             this.button29 = new System.Windows.Forms.Button();
-            this.textBox31 = new System.Windows.Forms.TextBox();
-            this.button30 = new System.Windows.Forms.Button();
+            this.Sargatanas_Box = new System.Windows.Forms.TextBox();
+            this.Sargatanas_Button = new System.Windows.Forms.Button();
             this.Sagittarius_Box = new System.Windows.Forms.TextBox();
             this.Sagittarius_Button = new System.Windows.Forms.Button();
             this.textBox33 = new System.Windows.Forms.TextBox();
             this.button32 = new System.Windows.Forms.Button();
             this.textBox34 = new System.Windows.Forms.TextBox();
             this.button33 = new System.Windows.Forms.Button();
-            this.textBox35 = new System.Windows.Forms.TextBox();
-            this.button34 = new System.Windows.Forms.Button();
+            this.Midgardsormr_Box = new System.Windows.Forms.TextBox();
+            this.Midgardsormr_Button = new System.Windows.Forms.Button();
             this.Ragnarok_Box = new System.Windows.Forms.TextBox();
             this.Ragnarok_Button = new System.Windows.Forms.Button();
             this.textBox37 = new System.Windows.Forms.TextBox();
             this.button36 = new System.Windows.Forms.Button();
             this.textBox38 = new System.Windows.Forms.TextBox();
             this.button37 = new System.Windows.Forms.Button();
-            this.textBox39 = new System.Windows.Forms.TextBox();
-            this.button38 = new System.Windows.Forms.Button();
+            this.Jenova_Box = new System.Windows.Forms.TextBox();
+            this.Jenova_Button = new System.Windows.Forms.Button();
             this.Phantom_Box = new System.Windows.Forms.TextBox();
             this.Phantom_Button = new System.Windows.Forms.Button();
             this.label2 = new System.Windows.Forms.Label();
@@ -421,21 +421,21 @@
             this.Cerberus_Button.Text = "Cerberus";
             this.Cerberus_Button.UseVisualStyleBackColor = true;
             // 
-            // textBox10
+            // Adamantoise_Box
             // 
-            this.textBox10.Location = new System.Drawing.Point(710, 161);
-            this.textBox10.Name = "textBox10";
-            this.textBox10.Size = new System.Drawing.Size(127, 20);
-            this.textBox10.TabIndex = 31;
+            this.Adamantoise_Box.Location = new System.Drawing.Point(710, 161);
+            this.Adamantoise_Box.Name = "Adamantoise_Box";
+            this.Adamantoise_Box.Size = new System.Drawing.Size(127, 20);
+            this.Adamantoise_Box.TabIndex = 31;
             // 
-            // button9
+            // Adamantoise_Button
             // 
-            this.button9.Location = new System.Drawing.Point(710, 132);
-            this.button9.Name = "button9";
-            this.button9.Size = new System.Drawing.Size(127, 23);
-            this.button9.TabIndex = 30;
-            this.button9.Text = "Cerberus";
-            this.button9.UseVisualStyleBackColor = true;
+            this.Adamantoise_Button.Location = new System.Drawing.Point(710, 132);
+            this.Adamantoise_Button.Name = "Adamantoise_Button";
+            this.Adamantoise_Button.Size = new System.Drawing.Size(127, 23);
+            this.Adamantoise_Button.TabIndex = 30;
+            this.Adamantoise_Button.Text = "Adamantoise";
+            this.Adamantoise_Button.UseVisualStyleBackColor = true;
             // 
             // textBox11
             // 
@@ -501,21 +501,21 @@
             this.button13.Text = "Cerberus";
             this.button13.UseVisualStyleBackColor = true;
             // 
-            // textBox15
+            // Cactuar_Box
             // 
-            this.textBox15.Location = new System.Drawing.Point(843, 161);
-            this.textBox15.Name = "textBox15";
-            this.textBox15.Size = new System.Drawing.Size(127, 20);
-            this.textBox15.TabIndex = 39;
+            this.Cactuar_Box.Location = new System.Drawing.Point(843, 161);
+            this.Cactuar_Box.Name = "Cactuar_Box";
+            this.Cactuar_Box.Size = new System.Drawing.Size(127, 20);
+            this.Cactuar_Box.TabIndex = 39;
             // 
-            // button14
+            // Cactuar_Button
             // 
-            this.button14.Location = new System.Drawing.Point(843, 132);
-            this.button14.Name = "button14";
-            this.button14.Size = new System.Drawing.Size(127, 23);
-            this.button14.TabIndex = 38;
-            this.button14.Text = "Cerberus";
-            this.button14.UseVisualStyleBackColor = true;
+            this.Cactuar_Button.Location = new System.Drawing.Point(843, 132);
+            this.Cactuar_Button.Name = "Cactuar_Button";
+            this.Cactuar_Button.Size = new System.Drawing.Size(127, 23);
+            this.Cactuar_Button.TabIndex = 38;
+            this.Cactuar_Button.Text = "Cactuar";
+            this.Cactuar_Button.UseVisualStyleBackColor = true;
             // 
             // Louisoix_Box
             // 
@@ -565,21 +565,21 @@
             this.button17.Text = "Cerberus";
             this.button17.UseVisualStyleBackColor = true;
             // 
-            // textBox19
+            // Faerie_Box
             // 
-            this.textBox19.Location = new System.Drawing.Point(976, 161);
-            this.textBox19.Name = "textBox19";
-            this.textBox19.Size = new System.Drawing.Size(127, 20);
-            this.textBox19.TabIndex = 47;
+            this.Faerie_Box.Location = new System.Drawing.Point(976, 161);
+            this.Faerie_Box.Name = "Faerie_Box";
+            this.Faerie_Box.Size = new System.Drawing.Size(127, 20);
+            this.Faerie_Box.TabIndex = 47;
             // 
-            // button18
+            // Faerie_Button
             // 
-            this.button18.Location = new System.Drawing.Point(976, 132);
-            this.button18.Name = "button18";
-            this.button18.Size = new System.Drawing.Size(127, 23);
-            this.button18.TabIndex = 46;
-            this.button18.Text = "Cerberus";
-            this.button18.UseVisualStyleBackColor = true;
+            this.Faerie_Button.Location = new System.Drawing.Point(976, 132);
+            this.Faerie_Button.Name = "Faerie_Button";
+            this.Faerie_Button.Size = new System.Drawing.Size(127, 23);
+            this.Faerie_Button.TabIndex = 46;
+            this.Faerie_Button.Text = "Faerie";
+            this.Faerie_Button.UseVisualStyleBackColor = true;
             // 
             // Moogle_Box
             // 
@@ -629,21 +629,21 @@
             this.button21.Text = "Cerberus";
             this.button21.UseVisualStyleBackColor = true;
             // 
-            // textBox23
+            // Gilgamesh_Box
             // 
-            this.textBox23.Location = new System.Drawing.Point(1109, 161);
-            this.textBox23.Name = "textBox23";
-            this.textBox23.Size = new System.Drawing.Size(127, 20);
-            this.textBox23.TabIndex = 55;
+            this.Gilgamesh_Box.Location = new System.Drawing.Point(1109, 161);
+            this.Gilgamesh_Box.Name = "Gilgamesh_Box";
+            this.Gilgamesh_Box.Size = new System.Drawing.Size(127, 20);
+            this.Gilgamesh_Box.TabIndex = 55;
             // 
-            // button22
+            // Gilgamesh_Button
             // 
-            this.button22.Location = new System.Drawing.Point(1109, 132);
-            this.button22.Name = "button22";
-            this.button22.Size = new System.Drawing.Size(127, 23);
-            this.button22.TabIndex = 54;
-            this.button22.Text = "Cerberus";
-            this.button22.UseVisualStyleBackColor = true;
+            this.Gilgamesh_Button.Location = new System.Drawing.Point(1109, 132);
+            this.Gilgamesh_Button.Name = "Gilgamesh_Button";
+            this.Gilgamesh_Button.Size = new System.Drawing.Size(127, 23);
+            this.Gilgamesh_Button.TabIndex = 54;
+            this.Gilgamesh_Button.Text = "Gilgamesh";
+            this.Gilgamesh_Button.UseVisualStyleBackColor = true;
             // 
             // Omega_Box
             // 
@@ -693,21 +693,21 @@
             this.button25.Text = "Cerberus";
             this.button25.UseVisualStyleBackColor = true;
             // 
-            // textBox27
+            // Siren_Box
             // 
-            this.textBox27.Location = new System.Drawing.Point(1641, 161);
-            this.textBox27.Name = "textBox27";
-            this.textBox27.Size = new System.Drawing.Size(127, 20);
-            this.textBox27.TabIndex = 87;
+            this.Siren_Box.Location = new System.Drawing.Point(1641, 161);
+            this.Siren_Box.Name = "Siren_Box";
+            this.Siren_Box.Size = new System.Drawing.Size(127, 20);
+            this.Siren_Box.TabIndex = 87;
             // 
-            // button26
+            // Siren_Button
             // 
-            this.button26.Location = new System.Drawing.Point(1641, 132);
-            this.button26.Name = "button26";
-            this.button26.Size = new System.Drawing.Size(127, 23);
-            this.button26.TabIndex = 86;
-            this.button26.Text = "Cerberus";
-            this.button26.UseVisualStyleBackColor = true;
+            this.Siren_Button.Location = new System.Drawing.Point(1641, 132);
+            this.Siren_Button.Name = "Siren_Button";
+            this.Siren_Button.Size = new System.Drawing.Size(127, 23);
+            this.Siren_Button.TabIndex = 86;
+            this.Siren_Button.Text = "Siren";
+            this.Siren_Button.UseVisualStyleBackColor = true;
             // 
             // Spriggan_Box
             // 
@@ -757,21 +757,21 @@
             this.button29.Text = "Cerberus";
             this.button29.UseVisualStyleBackColor = true;
             // 
-            // textBox31
+            // Sargatanas_Box
             // 
-            this.textBox31.Location = new System.Drawing.Point(1508, 161);
-            this.textBox31.Name = "textBox31";
-            this.textBox31.Size = new System.Drawing.Size(127, 20);
-            this.textBox31.TabIndex = 79;
+            this.Sargatanas_Box.Location = new System.Drawing.Point(1508, 161);
+            this.Sargatanas_Box.Name = "Sargatanas_Box";
+            this.Sargatanas_Box.Size = new System.Drawing.Size(127, 20);
+            this.Sargatanas_Box.TabIndex = 79;
             // 
-            // button30
+            // Sargatanas_Button
             // 
-            this.button30.Location = new System.Drawing.Point(1508, 132);
-            this.button30.Name = "button30";
-            this.button30.Size = new System.Drawing.Size(127, 23);
-            this.button30.TabIndex = 78;
-            this.button30.Text = "Cerberus";
-            this.button30.UseVisualStyleBackColor = true;
+            this.Sargatanas_Button.Location = new System.Drawing.Point(1508, 132);
+            this.Sargatanas_Button.Name = "Sargatanas_Button";
+            this.Sargatanas_Button.Size = new System.Drawing.Size(127, 23);
+            this.Sargatanas_Button.TabIndex = 78;
+            this.Sargatanas_Button.Text = "Sargatanas";
+            this.Sargatanas_Button.UseVisualStyleBackColor = true;
             // 
             // Sagittarius_Box
             // 
@@ -821,21 +821,21 @@
             this.button33.Text = "Cerberus";
             this.button33.UseVisualStyleBackColor = true;
             // 
-            // textBox35
+            // Midgardsormr_Box
             // 
-            this.textBox35.Location = new System.Drawing.Point(1375, 161);
-            this.textBox35.Name = "textBox35";
-            this.textBox35.Size = new System.Drawing.Size(127, 20);
-            this.textBox35.TabIndex = 71;
+            this.Midgardsormr_Box.Location = new System.Drawing.Point(1375, 161);
+            this.Midgardsormr_Box.Name = "Midgardsormr_Box";
+            this.Midgardsormr_Box.Size = new System.Drawing.Size(127, 20);
+            this.Midgardsormr_Box.TabIndex = 71;
             // 
-            // button34
+            // Midgardsormr_Button
             // 
-            this.button34.Location = new System.Drawing.Point(1375, 132);
-            this.button34.Name = "button34";
-            this.button34.Size = new System.Drawing.Size(127, 23);
-            this.button34.TabIndex = 70;
-            this.button34.Text = "Cerberus";
-            this.button34.UseVisualStyleBackColor = true;
+            this.Midgardsormr_Button.Location = new System.Drawing.Point(1375, 132);
+            this.Midgardsormr_Button.Name = "Midgardsormr_Button";
+            this.Midgardsormr_Button.Size = new System.Drawing.Size(127, 23);
+            this.Midgardsormr_Button.TabIndex = 70;
+            this.Midgardsormr_Button.Text = "Midgardsormr";
+            this.Midgardsormr_Button.UseVisualStyleBackColor = true;
             // 
             // Ragnarok_Box
             // 
@@ -885,21 +885,21 @@
             this.button37.Text = "Cerberus";
             this.button37.UseVisualStyleBackColor = true;
             // 
-            // textBox39
+            // Jenova_Box
             // 
-            this.textBox39.Location = new System.Drawing.Point(1242, 161);
-            this.textBox39.Name = "textBox39";
-            this.textBox39.Size = new System.Drawing.Size(127, 20);
-            this.textBox39.TabIndex = 63;
+            this.Jenova_Box.Location = new System.Drawing.Point(1242, 161);
+            this.Jenova_Box.Name = "Jenova_Box";
+            this.Jenova_Box.Size = new System.Drawing.Size(127, 20);
+            this.Jenova_Box.TabIndex = 63;
             // 
-            // button38
+            // Jenova_Button
             // 
-            this.button38.Location = new System.Drawing.Point(1242, 132);
-            this.button38.Name = "button38";
-            this.button38.Size = new System.Drawing.Size(127, 23);
-            this.button38.TabIndex = 62;
-            this.button38.Text = "Cerberus";
-            this.button38.UseVisualStyleBackColor = true;
+            this.Jenova_Button.Location = new System.Drawing.Point(1242, 132);
+            this.Jenova_Button.Name = "Jenova_Button";
+            this.Jenova_Button.Size = new System.Drawing.Size(127, 23);
+            this.Jenova_Button.TabIndex = 62;
+            this.Jenova_Button.Text = "Jenova";
+            this.Jenova_Button.UseVisualStyleBackColor = true;
             // 
             // Phantom_Box
             // 
@@ -1291,64 +1291,64 @@
             this.Controls.Add(this.button24);
             this.Controls.Add(this.textBox26);
             this.Controls.Add(this.button25);
-            this.Controls.Add(this.textBox27);
-            this.Controls.Add(this.button26);
+            this.Controls.Add(this.Siren_Box);
+            this.Controls.Add(this.Siren_Button);
             this.Controls.Add(this.Spriggan_Box);
             this.Controls.Add(this.Spriggan_Button);
             this.Controls.Add(this.textBox29);
             this.Controls.Add(this.button28);
             this.Controls.Add(this.textBox30);
             this.Controls.Add(this.button29);
-            this.Controls.Add(this.textBox31);
-            this.Controls.Add(this.button30);
+            this.Controls.Add(this.Sargatanas_Box);
+            this.Controls.Add(this.Sargatanas_Button);
             this.Controls.Add(this.Sagittarius_Box);
             this.Controls.Add(this.Sagittarius_Button);
             this.Controls.Add(this.textBox33);
             this.Controls.Add(this.button32);
             this.Controls.Add(this.textBox34);
             this.Controls.Add(this.button33);
-            this.Controls.Add(this.textBox35);
-            this.Controls.Add(this.button34);
+            this.Controls.Add(this.Midgardsormr_Box);
+            this.Controls.Add(this.Midgardsormr_Button);
             this.Controls.Add(this.Ragnarok_Box);
             this.Controls.Add(this.Ragnarok_Button);
             this.Controls.Add(this.textBox37);
             this.Controls.Add(this.button36);
             this.Controls.Add(this.textBox38);
             this.Controls.Add(this.button37);
-            this.Controls.Add(this.textBox39);
-            this.Controls.Add(this.button38);
+            this.Controls.Add(this.Jenova_Box);
+            this.Controls.Add(this.Jenova_Button);
             this.Controls.Add(this.Phantom_Box);
             this.Controls.Add(this.Phantom_Button);
             this.Controls.Add(this.textBox21);
             this.Controls.Add(this.button20);
             this.Controls.Add(this.textBox22);
             this.Controls.Add(this.button21);
-            this.Controls.Add(this.textBox23);
-            this.Controls.Add(this.button22);
+            this.Controls.Add(this.Gilgamesh_Box);
+            this.Controls.Add(this.Gilgamesh_Button);
             this.Controls.Add(this.Omega_Box);
             this.Controls.Add(this.Omega_Button);
             this.Controls.Add(this.textBox17);
             this.Controls.Add(this.button16);
             this.Controls.Add(this.textBox18);
             this.Controls.Add(this.button17);
-            this.Controls.Add(this.textBox19);
-            this.Controls.Add(this.button18);
+            this.Controls.Add(this.Faerie_Box);
+            this.Controls.Add(this.Faerie_Button);
             this.Controls.Add(this.Moogle_Box);
             this.Controls.Add(this.Moogle_Button);
             this.Controls.Add(this.textBox13);
             this.Controls.Add(this.button12);
             this.Controls.Add(this.textBox14);
             this.Controls.Add(this.button13);
-            this.Controls.Add(this.textBox15);
-            this.Controls.Add(this.button14);
+            this.Controls.Add(this.Cactuar_Box);
+            this.Controls.Add(this.Cactuar_Button);
             this.Controls.Add(this.Louisoix_Box);
             this.Controls.Add(this.Louisoix_Button);
             this.Controls.Add(this.textBox12);
             this.Controls.Add(this.button11);
             this.Controls.Add(this.textBox11);
             this.Controls.Add(this.button10);
-            this.Controls.Add(this.textBox10);
-            this.Controls.Add(this.button9);
+            this.Controls.Add(this.Adamantoise_Box);
+            this.Controls.Add(this.Adamantoise_Button);
             this.Controls.Add(this.Cerberus_Box);
             this.Controls.Add(this.Cerberus_Button);
             this.Controls.Add(this.Zodiark_Box);
@@ -1421,8 +1421,8 @@
         private System.Windows.Forms.Button Zodiark_Button;
         private System.Windows.Forms.TextBox Cerberus_Box;
         private System.Windows.Forms.Button Cerberus_Button;
-        private System.Windows.Forms.TextBox textBox10;
-        private System.Windows.Forms.Button button9;
+        private System.Windows.Forms.TextBox Adamantoise_Box;
+        private System.Windows.Forms.Button Adamantoise_Button;
         private System.Windows.Forms.TextBox textBox11;
         private System.Windows.Forms.Button button10;
         private System.Windows.Forms.TextBox textBox12;
@@ -1431,56 +1431,56 @@
         private System.Windows.Forms.Button button12;
         private System.Windows.Forms.TextBox textBox14;
         private System.Windows.Forms.Button button13;
-        private System.Windows.Forms.TextBox textBox15;
-        private System.Windows.Forms.Button button14;
+        private System.Windows.Forms.TextBox Cactuar_Box;
+        private System.Windows.Forms.Button Cactuar_Button;
         private System.Windows.Forms.TextBox Louisoix_Box;
         private System.Windows.Forms.Button Louisoix_Button;
         private System.Windows.Forms.TextBox textBox17;
         private System.Windows.Forms.Button button16;
         private System.Windows.Forms.TextBox textBox18;
         private System.Windows.Forms.Button button17;
-        private System.Windows.Forms.TextBox textBox19;
-        private System.Windows.Forms.Button button18;
+        private System.Windows.Forms.TextBox Faerie_Box;
+        private System.Windows.Forms.Button Faerie_Button;
         private System.Windows.Forms.TextBox Moogle_Box;
         private System.Windows.Forms.Button Moogle_Button;
         private System.Windows.Forms.TextBox textBox21;
         private System.Windows.Forms.Button button20;
         private System.Windows.Forms.TextBox textBox22;
         private System.Windows.Forms.Button button21;
-        private System.Windows.Forms.TextBox textBox23;
-        private System.Windows.Forms.Button button22;
+        private System.Windows.Forms.TextBox Gilgamesh_Box;
+        private System.Windows.Forms.Button Gilgamesh_Button;
         private System.Windows.Forms.TextBox Omega_Box;
         private System.Windows.Forms.Button Omega_Button;
         private System.Windows.Forms.TextBox textBox25;
         private System.Windows.Forms.Button button24;
         private System.Windows.Forms.TextBox textBox26;
         private System.Windows.Forms.Button button25;
-        private System.Windows.Forms.TextBox textBox27;
-        private System.Windows.Forms.Button button26;
+        private System.Windows.Forms.TextBox Siren_Box;
+        private System.Windows.Forms.Button Siren_Button;
         private System.Windows.Forms.TextBox Spriggan_Box;
         private System.Windows.Forms.Button Spriggan_Button;
         private System.Windows.Forms.TextBox textBox29;
         private System.Windows.Forms.Button button28;
         private System.Windows.Forms.TextBox textBox30;
         private System.Windows.Forms.Button button29;
-        private System.Windows.Forms.TextBox textBox31;
-        private System.Windows.Forms.Button button30;
+        private System.Windows.Forms.TextBox Sargatanas_Box;
+        private System.Windows.Forms.Button Sargatanas_Button;
         private System.Windows.Forms.TextBox Sagittarius_Box;
         private System.Windows.Forms.Button Sagittarius_Button;
         private System.Windows.Forms.TextBox textBox33;
         private System.Windows.Forms.Button button32;
         private System.Windows.Forms.TextBox textBox34;
         private System.Windows.Forms.Button button33;
-        private System.Windows.Forms.TextBox textBox35;
-        private System.Windows.Forms.Button button34;
+        private System.Windows.Forms.TextBox Midgardsormr_Box;
+        private System.Windows.Forms.Button Midgardsormr_Button;
         private System.Windows.Forms.TextBox Ragnarok_Box;
         private System.Windows.Forms.Button Ragnarok_Button;
         private System.Windows.Forms.TextBox textBox37;
         private System.Windows.Forms.Button button36;
         private System.Windows.Forms.TextBox textBox38;
         private System.Windows.Forms.Button button37;
-        private System.Windows.Forms.TextBox textBox39;
-        private System.Windows.Forms.Button button38;
+        private System.Windows.Forms.TextBox Jenova_Box;
+        private System.Windows.Forms.Button Jenova_Button;
         private System.Windows.Forms.TextBox Phantom_Box;
         private System.Windows.Forms.Button Phantom_Button;
         private System.Windows.Forms.Label label2;
