@@ -286,6 +286,7 @@
             this.Lich_Box.Name = "Lich_Box";
             this.Lich_Box.Size = new System.Drawing.Size(127, 20);
             this.Lich_Box.TabIndex = 13;
+            this.Lich_Box.Tag = "Price";
             // 
             // Alpha_Box
             // 
@@ -293,6 +294,7 @@
             this.Alpha_Box.Name = "Alpha_Box";
             this.Alpha_Box.Size = new System.Drawing.Size(127, 20);
             this.Alpha_Box.TabIndex = 15;
+            this.Alpha_Box.Tag = "Price";
             // 
             // Alpha_Button
             // 
@@ -309,6 +311,7 @@
             this.Odin_Box.Name = "Odin_Box";
             this.Odin_Box.Size = new System.Drawing.Size(127, 20);
             this.Odin_Box.TabIndex = 17;
+            this.Odin_Box.Tag = "Price";
             // 
             // Odin_Button
             // 
@@ -325,6 +328,7 @@
             this.Phoenix_Box.Name = "Phoenix_Box";
             this.Phoenix_Box.Size = new System.Drawing.Size(127, 20);
             this.Phoenix_Box.TabIndex = 19;
+            this.Phoenix_Box.Tag = "Price";
             // 
             // Phoenix_Button
             // 
@@ -341,6 +345,7 @@
             this.Raiden_Box.Name = "Raiden_Box";
             this.Raiden_Box.Size = new System.Drawing.Size(127, 20);
             this.Raiden_Box.TabIndex = 21;
+            this.Raiden_Box.Tag = "Price";
             // 
             // Raiden_Button
             // 
@@ -357,6 +362,7 @@
             this.Shiva_Box.Name = "Shiva_Box";
             this.Shiva_Box.Size = new System.Drawing.Size(127, 20);
             this.Shiva_Box.TabIndex = 23;
+            this.Shiva_Box.Tag = "Price";
             // 
             // Shiva_Button
             // 
@@ -373,6 +379,7 @@
             this.Twintania_Box.Name = "Twintania_Box";
             this.Twintania_Box.Size = new System.Drawing.Size(127, 20);
             this.Twintania_Box.TabIndex = 25;
+            this.Twintania_Box.Tag = "Price";
             // 
             // Twintania_Button
             // 
@@ -389,6 +396,7 @@
             this.Zodiark_Box.Name = "Zodiark_Box";
             this.Zodiark_Box.Size = new System.Drawing.Size(127, 20);
             this.Zodiark_Box.TabIndex = 27;
+            this.Zodiark_Box.Tag = "Price";
             // 
             // Zodiark_Button
             // 
@@ -405,6 +413,7 @@
             this.Cerberus_Box.Name = "Cerberus_Box";
             this.Cerberus_Box.Size = new System.Drawing.Size(127, 20);
             this.Cerberus_Box.TabIndex = 29;
+            this.Cerberus_Box.Tag = "Price";
             // 
             // Cerberus_Button
             // 
@@ -421,6 +430,7 @@
             this.Adamantoise_Box.Name = "Adamantoise_Box";
             this.Adamantoise_Box.Size = new System.Drawing.Size(127, 20);
             this.Adamantoise_Box.TabIndex = 31;
+            this.Adamantoise_Box.Tag = "Price";
             // 
             // Adamantoise_Button
             // 
@@ -437,6 +447,7 @@
             this.Behemoth_Box.Name = "Behemoth_Box";
             this.Behemoth_Box.Size = new System.Drawing.Size(127, 20);
             this.Behemoth_Box.TabIndex = 33;
+            this.Behemoth_Box.Tag = "Price";
             // 
             // Behemoth_Button
             // 
@@ -453,6 +464,7 @@
             this.Balmung_Box.Name = "Balmung_Box";
             this.Balmung_Box.Size = new System.Drawing.Size(127, 20);
             this.Balmung_Box.TabIndex = 35;
+            this.Balmung_Box.Tag = "Price";
             // 
             // Balmung_Button
             // 
@@ -469,6 +481,7 @@
             this.Brynhildr_Box.Name = "Brynhildr_Box";
             this.Brynhildr_Box.Size = new System.Drawing.Size(127, 20);
             this.Brynhildr_Box.TabIndex = 43;
+            this.Brynhildr_Box.Tag = "Price";
             // 
             // Brynhildr_Button
             // 
@@ -485,6 +498,7 @@
             this.Excalibur_Box.Name = "Excalibur_Box";
             this.Excalibur_Box.Size = new System.Drawing.Size(127, 20);
             this.Excalibur_Box.TabIndex = 41;
+            this.Excalibur_Box.Tag = "Price";
             // 
             // Excalibur_Button
             // 
@@ -501,6 +515,7 @@
             this.Cactuar_Box.Name = "Cactuar_Box";
             this.Cactuar_Box.Size = new System.Drawing.Size(127, 20);
             this.Cactuar_Box.TabIndex = 39;
+            this.Cactuar_Box.Tag = "Price";
             // 
             // Cactuar_Button
             // 
@@ -517,6 +532,7 @@
             this.Louisoix_Box.Name = "Louisoix_Box";
             this.Louisoix_Box.Size = new System.Drawing.Size(127, 20);
             this.Louisoix_Box.TabIndex = 37;
+            this.Louisoix_Box.Tag = "Price";
             // 
             // Louisoix_Button
             // 
@@ -533,6 +549,7 @@
             this.Coeurl_Box.Name = "Coeurl_Box";
             this.Coeurl_Box.Size = new System.Drawing.Size(127, 20);
             this.Coeurl_Box.TabIndex = 51;
+            this.Coeurl_Box.Tag = "Price";
             // 
             // Coeurl_Button
             // 
@@ -549,6 +566,7 @@
             this.Exodus_Box.Name = "Exodus_Box";
             this.Exodus_Box.Size = new System.Drawing.Size(127, 20);
             this.Exodus_Box.TabIndex = 49;
+            this.Exodus_Box.Tag = "Price";
             // 
             // Exodus_Button
             // 
@@ -565,6 +583,7 @@
             this.Faerie_Box.Name = "Faerie_Box";
             this.Faerie_Box.Size = new System.Drawing.Size(127, 20);
             this.Faerie_Box.TabIndex = 47;
+            this.Faerie_Box.Tag = "Price";
             // 
             // Faerie_Button
             // 
@@ -581,6 +600,7 @@
             this.Moogle_Box.Name = "Moogle_Box";
             this.Moogle_Box.Size = new System.Drawing.Size(127, 20);
             this.Moogle_Box.TabIndex = 45;
+            this.Moogle_Box.Tag = "Price";
             // 
             // Moogle_Button
             // 
@@ -597,6 +617,7 @@
             this.Diabolos_Box.Name = "Diabolos_Box";
             this.Diabolos_Box.Size = new System.Drawing.Size(127, 20);
             this.Diabolos_Box.TabIndex = 59;
+            this.Diabolos_Box.Tag = "Price";
             // 
             // Diabolos_Button
             // 
@@ -613,6 +634,7 @@
             this.Famfrit_Box.Name = "Famfrit_Box";
             this.Famfrit_Box.Size = new System.Drawing.Size(127, 20);
             this.Famfrit_Box.TabIndex = 57;
+            this.Famfrit_Box.Tag = "Price";
             // 
             // Famfrit_Button
             // 
@@ -629,6 +651,7 @@
             this.Gilgamesh_Box.Name = "Gilgamesh_Box";
             this.Gilgamesh_Box.Size = new System.Drawing.Size(127, 20);
             this.Gilgamesh_Box.TabIndex = 55;
+            this.Gilgamesh_Box.Tag = "Price";
             // 
             // Gilgamesh_Button
             // 
@@ -645,6 +668,7 @@
             this.Omega_Box.Name = "Omega_Box";
             this.Omega_Box.Size = new System.Drawing.Size(127, 20);
             this.Omega_Box.TabIndex = 53;
+            this.Omega_Box.Tag = "Price";
             // 
             // Omega_Button
             // 
@@ -661,6 +685,7 @@
             this.Zalera_Box.Name = "Zalera_Box";
             this.Zalera_Box.Size = new System.Drawing.Size(127, 20);
             this.Zalera_Box.TabIndex = 91;
+            this.Zalera_Box.Tag = "Price";
             // 
             // Zalera_Button
             // 
@@ -677,6 +702,7 @@
             this.Ultros_Box.Name = "Ultros_Box";
             this.Ultros_Box.Size = new System.Drawing.Size(127, 20);
             this.Ultros_Box.TabIndex = 89;
+            this.Ultros_Box.Tag = "Price";
             // 
             // Ultros_Button
             // 
@@ -693,6 +719,7 @@
             this.Siren_Box.Name = "Siren_Box";
             this.Siren_Box.Size = new System.Drawing.Size(127, 20);
             this.Siren_Box.TabIndex = 87;
+            this.Siren_Box.Tag = "Price";
             // 
             // Siren_Button
             // 
@@ -709,6 +736,7 @@
             this.Spriggan_Box.Name = "Spriggan_Box";
             this.Spriggan_Box.Size = new System.Drawing.Size(127, 20);
             this.Spriggan_Box.TabIndex = 85;
+            this.Spriggan_Box.Tag = "Price";
             // 
             // Spriggan_Button
             // 
@@ -725,6 +753,7 @@
             this.Mateus_Box.Name = "Mateus_Box";
             this.Mateus_Box.Size = new System.Drawing.Size(127, 20);
             this.Mateus_Box.TabIndex = 83;
+            this.Mateus_Box.Tag = "Price";
             // 
             // Mateus_Button
             // 
@@ -741,6 +770,7 @@
             this.Leviathan_Box.Name = "Leviathan_Box";
             this.Leviathan_Box.Size = new System.Drawing.Size(127, 20);
             this.Leviathan_Box.TabIndex = 81;
+            this.Leviathan_Box.Tag = "Price";
             // 
             // Leviathan_Button
             // 
@@ -757,6 +787,7 @@
             this.Sargatanas_Box.Name = "Sargatanas_Box";
             this.Sargatanas_Box.Size = new System.Drawing.Size(127, 20);
             this.Sargatanas_Box.TabIndex = 79;
+            this.Sargatanas_Box.Tag = "Price";
             // 
             // Sargatanas_Button
             // 
@@ -773,6 +804,7 @@
             this.Sagittarius_Box.Name = "Sagittarius_Box";
             this.Sagittarius_Box.Size = new System.Drawing.Size(127, 20);
             this.Sagittarius_Box.TabIndex = 77;
+            this.Sagittarius_Box.Tag = "Price";
             // 
             // Sagittarius_Button
             // 
@@ -789,6 +821,7 @@
             this.Malboro_Box.Name = "Malboro_Box";
             this.Malboro_Box.Size = new System.Drawing.Size(127, 20);
             this.Malboro_Box.TabIndex = 75;
+            this.Malboro_Box.Tag = "Price";
             // 
             // Malboro_Button
             // 
@@ -805,6 +838,7 @@
             this.Lamia_Box.Name = "Lamia_Box";
             this.Lamia_Box.Size = new System.Drawing.Size(127, 20);
             this.Lamia_Box.TabIndex = 73;
+            this.Lamia_Box.Tag = "Price";
             // 
             // Lamia_Button
             // 
@@ -821,6 +855,7 @@
             this.Midgardsormr_Box.Name = "Midgardsormr_Box";
             this.Midgardsormr_Box.Size = new System.Drawing.Size(127, 20);
             this.Midgardsormr_Box.TabIndex = 71;
+            this.Midgardsormr_Box.Tag = "Price";
             // 
             // Midgardsormr_Button
             // 
@@ -837,6 +872,7 @@
             this.Ragnarok_Box.Name = "Ragnarok_Box";
             this.Ragnarok_Box.Size = new System.Drawing.Size(127, 20);
             this.Ragnarok_Box.TabIndex = 69;
+            this.Ragnarok_Box.Tag = "Price";
             // 
             // Ragnarok_Button
             // 
@@ -853,6 +889,7 @@
             this.Goblin_Box.Name = "Goblin_Box";
             this.Goblin_Box.Size = new System.Drawing.Size(127, 20);
             this.Goblin_Box.TabIndex = 67;
+            this.Goblin_Box.Tag = "Price";
             // 
             // Goblin_Button
             // 
@@ -869,6 +906,7 @@
             this.Hyperion_Box.Name = "Hyperion_Box";
             this.Hyperion_Box.Size = new System.Drawing.Size(127, 20);
             this.Hyperion_Box.TabIndex = 65;
+            this.Hyperion_Box.Tag = "Price";
             // 
             // Hyperion_Button
             // 
@@ -885,6 +923,7 @@
             this.Jenova_Box.Name = "Jenova_Box";
             this.Jenova_Box.Size = new System.Drawing.Size(127, 20);
             this.Jenova_Box.TabIndex = 63;
+            this.Jenova_Box.Tag = "Price";
             // 
             // Jenova_Button
             // 
@@ -901,6 +940,7 @@
             this.Phantom_Box.Name = "Phantom_Box";
             this.Phantom_Box.Size = new System.Drawing.Size(127, 20);
             this.Phantom_Box.TabIndex = 61;
+            this.Phantom_Box.Tag = "Price";
             // 
             // Phantom_Button
             // 
@@ -937,6 +977,7 @@
             this.Seraph_Box.Name = "Seraph_Box";
             this.Seraph_Box.Size = new System.Drawing.Size(127, 20);
             this.Seraph_Box.TabIndex = 168;
+            this.Seraph_Box.Tag = "Price";
             // 
             // Seraph_Button
             // 
@@ -953,6 +994,7 @@
             this.Rafflesia_Box.Name = "Rafflesia_Box";
             this.Rafflesia_Box.Size = new System.Drawing.Size(127, 20);
             this.Rafflesia_Box.TabIndex = 162;
+            this.Rafflesia_Box.Tag = "Price";
             // 
             // Rafflesia_Button
             // 
@@ -969,6 +1011,7 @@
             this.Marilith_Box.Name = "Marilith_Box";
             this.Marilith_Box.Size = new System.Drawing.Size(127, 20);
             this.Marilith_Box.TabIndex = 156;
+            this.Marilith_Box.Tag = "Price";
             // 
             // Marilith_Button
             // 
@@ -985,6 +1028,7 @@
             this.Zurvan_Box.Name = "Zurvan_Box";
             this.Zurvan_Box.Size = new System.Drawing.Size(127, 20);
             this.Zurvan_Box.TabIndex = 152;
+            this.Zurvan_Box.Tag = "Price";
             // 
             // Zurvan_Button
             // 
@@ -1001,6 +1045,7 @@
             this.Maduin_Box.Name = "Maduin_Box";
             this.Maduin_Box.Size = new System.Drawing.Size(127, 20);
             this.Maduin_Box.TabIndex = 150;
+            this.Maduin_Box.Tag = "Price";
             // 
             // Maduin_Button
             // 
@@ -1017,6 +1062,7 @@
             this.Sophia_Box.Name = "Sophia_Box";
             this.Sophia_Box.Size = new System.Drawing.Size(127, 20);
             this.Sophia_Box.TabIndex = 146;
+            this.Sophia_Box.Tag = "Price";
             // 
             // Sophia_Button
             // 
@@ -1033,6 +1079,7 @@
             this.Kraken_Box.Name = "Kraken_Box";
             this.Kraken_Box.Size = new System.Drawing.Size(127, 20);
             this.Kraken_Box.TabIndex = 144;
+            this.Kraken_Box.Tag = "Price";
             // 
             // Kraken_Button
             // 
@@ -1049,6 +1096,7 @@
             this.Sephirot_Box.Name = "Sephirot_Box";
             this.Sephirot_Box.Size = new System.Drawing.Size(127, 20);
             this.Sephirot_Box.TabIndex = 140;
+            this.Sephirot_Box.Tag = "Price";
             // 
             // Sephirot_Button
             // 
@@ -1065,6 +1113,7 @@
             this.Halicarnassus_Box.Name = "Halicarnassus_Box";
             this.Halicarnassus_Box.Size = new System.Drawing.Size(127, 20);
             this.Halicarnassus_Box.TabIndex = 138;
+            this.Halicarnassus_Box.Tag = "Price";
             // 
             // Halicarnassus_Button
             // 
@@ -1081,6 +1130,7 @@
             this.Ravana_Box.Name = "Ravana_Box";
             this.Ravana_Box.Size = new System.Drawing.Size(127, 20);
             this.Ravana_Box.TabIndex = 134;
+            this.Ravana_Box.Tag = "Price";
             // 
             // Ravana_Button
             // 
@@ -1097,6 +1147,7 @@
             this.Golum_Box.Name = "Golum_Box";
             this.Golum_Box.Size = new System.Drawing.Size(127, 20);
             this.Golum_Box.TabIndex = 132;
+            this.Golum_Box.Tag = "Price";
             // 
             // Golem_Button
             // 
@@ -1113,6 +1164,7 @@
             this.Bismarck_Box.Name = "Bismarck_Box";
             this.Bismarck_Box.Size = new System.Drawing.Size(127, 20);
             this.Bismarck_Box.TabIndex = 128;
+            this.Bismarck_Box.Tag = "Price";
             // 
             // Bismarck_Button
             // 
@@ -1129,6 +1181,7 @@
             this.Cuchulainn_Box.Name = "Cuchulainn_Box";
             this.Cuchulainn_Box.Size = new System.Drawing.Size(127, 20);
             this.Cuchulainn_Box.TabIndex = 126;
+            this.Cuchulainn_Box.Tag = "Price";
             // 
             // Cuchulainn_Button
             // 

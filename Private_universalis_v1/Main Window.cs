@@ -195,9 +195,26 @@ namespace Private_universalis_v1
 
         private void Get_item_prices_and_show(int Item_id)
         {
+            Clear_price_boxes();
+
             Setup_listings_from_request(Item_id);
             Setup_listings_from_request(Item_id, "north-america");
             Setup_listings_from_request(Item_id, "oceania");
+        }
+
+        private void Clear_price_boxes()
+        {
+            foreach(var control in Controls)
+            {
+                if (control is TextBox Text_box)
+                {
+                    if (Text_box.Tag == null) continue;
+                    if ((string)Text_box.Tag == "Price")
+                    {
+                        Text_box.Text = string.Empty;
+                    }
+                }
+            }
         }
 
         private void Fill_server_boxes(List<Listing> Listings)
@@ -206,7 +223,7 @@ namespace Private_universalis_v1
             foreach (var server in Cheapest_listings_default) {
                 Cheapest_listings.Add(server.Key, server.Value);
             }
-            
+
             foreach (Listing listing in Listings)
             {
                 if (listing.pricePerUnit == null) continue;
