@@ -19,8 +19,7 @@ namespace Private_universalis_v1
 
             int Item_id = (int)row.Cells[nameof(Item_on_sale.item_id)].Value;
 
-            Setup_listings_from_request(Item_id);
-            Setup_listings_from_request(Item_id, "north-america");
+            Get_item_prices_and_show(Item_id);
         }
 
         private async void Setup_listings_from_request(int Item_id, string Region = "europe")
@@ -167,8 +166,7 @@ namespace Private_universalis_v1
             Item_Name_dropdown_box.Visible = false;
 
             int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
-            Setup_listings_from_request(Item_id);
-            Setup_listings_from_request(Item_id, "north-america");
+            Get_item_prices_and_show(Item_id);
         }
 
         private void Item_Name_input_box_KeyDown(object sender, KeyEventArgs e)
@@ -180,14 +178,12 @@ namespace Private_universalis_v1
                 if (Item_Name_dropdown_box.SelectedItem != null)
                 {
                     int Item_id = (int)Translations.GetTranslationId(Item_Name_dropdown_box.SelectedItem.ToString());
-                    Setup_listings_from_request(Item_id);
-                    Setup_listings_from_request(Item_id, "north-america");
+                    Get_item_prices_and_show(Item_id);
                 }
                 else
                 {
                     int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
-                    Setup_listings_from_request(Item_id);
-                    Setup_listings_from_request(Item_id, "north-america");
+                    Get_item_prices_and_show(Item_id);
                 }
             }
         }
