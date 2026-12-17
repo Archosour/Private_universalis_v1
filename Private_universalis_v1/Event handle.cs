@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
@@ -22,7 +23,7 @@ namespace Private_universalis_v1
             Get_item_prices_and_show(Item_id);
         }
 
-        private async void Setup_listings_from_request(int Item_id, string Region = "europe")
+        private async Task Setup_listings_from_request(int Item_id, string Region = "europe")
         {
             try
             {

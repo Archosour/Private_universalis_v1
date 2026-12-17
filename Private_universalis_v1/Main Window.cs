@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System;
 using System.Linq;
 using System.Diagnostics;
+using System.Drawing;
 
 #nullable enable
 
@@ -121,7 +122,7 @@ namespace Private_universalis_v1
             Item_Name_dropdown_box.AutoCompleteMode = AutoCompleteMode.None;
         }
 
-        private Dictionary<string, int> Cheapest_listings_default = new()
+        private readonly Dictionary<string, int> Cheapest_listings_default = new()
         {
             // Europe - Light
             {"lich", int.MaxValue},
@@ -193,13 +194,20 @@ namespace Private_universalis_v1
 
         private Dictionary<string, int> Cheapest_listings = [];
 
-        private void Get_item_prices_and_show(int Item_id)
+        private async void Get_item_prices_and_show(int Item_id)
         {
             Clear_price_boxes();
 
-            Setup_listings_from_request(Item_id);
-            Setup_listings_from_request(Item_id, "north-america");
-            Setup_listings_from_request(Item_id, "oceania");
+            try
+            {
+                await Setup_listings_from_request(Item_id);
+                await Setup_listings_from_request(Item_id, "north-america");
+                await Setup_listings_from_request(Item_id, "oceania");
+            }
+            finally
+            {
+                Highlight_cheapest();
+            }
         }
 
         private void Clear_price_boxes()
@@ -212,9 +220,38 @@ namespace Private_universalis_v1
                     if ((string)Text_box.Tag == "Price")
                     {
                         Text_box.Text = string.Empty;
+                        Text_box.BackColor = Color.White;
                     }
                 }
             }
+        }
+
+        private void Highlight_cheapest()
+        {
+            TextBox Cheapest_price = new()
+            {
+                Text = int.MaxValue.ToString(),
+            };
+
+            foreach (var control in Controls)
+            {
+                if (control is TextBox Text_box)
+                {
+                    if (Text_box.Tag == null) continue;
+                    if ((string)Text_box.Tag == "Price")
+                    {
+                        if (int.TryParse(Text_box.Text, out int price))
+                        {
+                            if (price < int.Parse(Cheapest_price.Text))
+                            {
+                                Cheapest_price = Text_box;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Cheapest_price.BackColor = Color.LightGreen;
         }
 
         private void Fill_server_boxes(List<Listing> Listings)
