@@ -32,9 +32,7 @@ namespace Private_universalis_v1
                 try
                 {
                     List<Listing> Listings_request = Response.Listings;
-                    displayedListings.Clear();
-                    Display_listings_hashset.Clear();
-
+                    
                     foreach (var item in Listings_request)
                     {
                         if (Display_listings_hashset.Add(item.listingID))
@@ -66,8 +64,6 @@ namespace Private_universalis_v1
                 try
                 {
                     List<Recent_Sale> Recent_sales_request = Response.Historical_sales;
-                    displayedHistory.Clear();
-                    Display_history_hashset.Clear();
 
                     foreach (var item in Recent_sales_request)
                     {

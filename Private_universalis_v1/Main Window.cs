@@ -200,6 +200,12 @@ namespace Private_universalis_v1
 
             try
             {
+                displayedListings.Clear();
+                Display_listings_hashset.Clear();
+
+                displayedHistory.Clear();
+                Display_history_hashset.Clear();
+
                 await Setup_listings_from_request(Item_id);
                 await Setup_listings_from_request(Item_id, "north-america");
                 await Setup_listings_from_request(Item_id, "oceania");
