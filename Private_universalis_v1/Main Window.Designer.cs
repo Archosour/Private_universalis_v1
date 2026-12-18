@@ -38,7 +38,6 @@
             this.Sales_Count_box = new System.Windows.Forms.TextBox();
             this.Listings_Count_box = new System.Windows.Forms.TextBox();
             this.Items_Count_box = new System.Windows.Forms.TextBox();
-            this.Item_Name_dropdown_box = new System.Windows.Forms.ComboBox();
             this.Item_Name_input_box = new System.Windows.Forms.TextBox();
             this.Lich_Button = new System.Windows.Forms.Button();
             this.Lich_Box = new System.Windows.Forms.TextBox();
@@ -153,6 +152,7 @@
             this.label6 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
+            this.Items_Listbox = new System.Windows.Forms.ListBox();
             ((System.ComponentModel.ISupportInitialize)(this.Items_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Listings_Grid)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Sales_Grid)).BeginInit();
@@ -252,15 +252,6 @@
             this.Items_Count_box.Name = "Items_Count_box";
             this.Items_Count_box.Size = new System.Drawing.Size(182, 20);
             this.Items_Count_box.TabIndex = 9;
-            // 
-            // Item_Name_dropdown_box
-            // 
-            this.Item_Name_dropdown_box.FormattingEnabled = true;
-            this.Item_Name_dropdown_box.Location = new System.Drawing.Point(12, 94);
-            this.Item_Name_dropdown_box.Name = "Item_Name_dropdown_box";
-            this.Item_Name_dropdown_box.Size = new System.Drawing.Size(209, 21);
-            this.Item_Name_dropdown_box.TabIndex = 10;
-            this.Item_Name_dropdown_box.SelectedIndexChanged += new System.EventHandler(this.Item_Name_dropdown_box_SelectedIndexChanged);
             // 
             // Item_Name_input_box
             // 
@@ -1242,11 +1233,21 @@
             this.label8.TabIndex = 195;
             this.label8.Text = "Materia";
             // 
+            // Items_Listbox
+            // 
+            this.Items_Listbox.FormattingEnabled = true;
+            this.Items_Listbox.Location = new System.Drawing.Point(12, 95);
+            this.Items_Listbox.Name = "Items_Listbox";
+            this.Items_Listbox.Size = new System.Drawing.Size(209, 342);
+            this.Items_Listbox.TabIndex = 196;
+            this.Items_Listbox.SelectedIndexChanged += new System.EventHandler(this.Items_Listbox_SelectedIndexChanged);
+            // 
             // Main_Window
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1780, 1228);
+            this.Controls.Add(this.Items_Listbox);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.label7);
             this.Controls.Add(this.label6);
@@ -1361,7 +1362,6 @@
             this.Controls.Add(this.Lich_Box);
             this.Controls.Add(this.Lich_Button);
             this.Controls.Add(this.Item_Name_input_box);
-            this.Controls.Add(this.Item_Name_dropdown_box);
             this.Controls.Add(this.Items_Count_box);
             this.Controls.Add(this.Listings_Count_box);
             this.Controls.Add(this.Sales_Count_box);
@@ -1394,7 +1394,6 @@
         private System.Windows.Forms.TextBox Sales_Count_box;
         private System.Windows.Forms.TextBox Listings_Count_box;
         private System.Windows.Forms.TextBox Items_Count_box;
-        private System.Windows.Forms.ComboBox Item_Name_dropdown_box;
         private System.Windows.Forms.TextBox Item_Name_input_box;
         private System.Windows.Forms.Button Lich_Button;
         private System.Windows.Forms.TextBox Lich_Box;
@@ -1509,6 +1508,7 @@
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.ListBox Items_Listbox;
     }
 }
 

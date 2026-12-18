@@ -130,50 +130,15 @@ namespace Private_universalis_v1
             uiUpdateTimer.Enabled = true;
         }
 
-        private void Item_Name_input_box_TextUpdate(object sender, EventArgs e)
-        {
-            if (_updating) return;
-
-            _updating = true;
-
-            string search = Item_Name_dropdown_box.Text;
-            int cursor = Item_Name_dropdown_box.SelectionStart;
-
-            var filtered = _allTranslations
-                .Where(x => x.Contains(search))
-                .ToList();
-
-            Item_Name_dropdown_box.DataSource = filtered;
-
-            Item_Name_dropdown_box.Text = search;
-            Item_Name_dropdown_box.SelectionStart = cursor;
-            Item_Name_dropdown_box.SelectionLength = 0;
-
-            Item_Name_dropdown_box.DroppedDown = true;
-
-            _updating = false;
-        }
-
-        private void Item_Name_dropdown_box_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (Item_Name_dropdown_box.SelectedItem == null) return;
-
-            Item_Name_input_box.Text = Item_Name_dropdown_box.SelectedItem.ToString();
-            Item_Name_dropdown_box.Visible = false;
-
-            int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
-            Get_item_prices_and_show(Item_id);
-        }
-
         private void Item_Name_input_box_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
                 e.SuppressKeyPress = true;
 
-                if (Item_Name_dropdown_box.SelectedItem != null)
+                if (Items_Listbox.SelectedItem != null)
                 {
-                    int Item_id = (int)Translations.GetTranslationId(Item_Name_dropdown_box.SelectedItem.ToString());
+                    int Item_id = (int)Translations.GetTranslationId(Items_Listbox.SelectedItem.ToString());
                     Get_item_prices_and_show(Item_id);
                 }
                 else
@@ -184,25 +149,36 @@ namespace Private_universalis_v1
             }
         }
 
+        private bool is_updating = false;
+
+        private void Items_Listbox_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (is_updating) return;
+            if (Items_Listbox.SelectedItem == null) return;
+
+            Item_Name_input_box.Text = Items_Listbox.SelectedItem.ToString();
+
+            int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
+            Get_item_prices_and_show(Item_id);
+        }
+
         private void Item_Name_input_box_TextChanged(object sender, EventArgs e)
         {
             string search = Item_Name_input_box.Text;
 
-            Item_Name_dropdown_box.BeginUpdate();
+            Items_Listbox.BeginUpdate();
+            is_updating = true;
 
-            Item_Name_dropdown_box.Items.Clear();
+            Items_Listbox.DataSource = null;
 
-            foreach (var translation in _allTranslations)
-            {
-                if (translation.Contains(search))
-                {
-                    Item_Name_dropdown_box.Items.Add(translation);
-                }
-            }
+            var filtered = _allTranslations
+                .Where(x => x.Contains(search))
+                .ToList();
 
-            Item_Name_dropdown_box.EndUpdate();
+            Items_Listbox.DataSource = filtered;
 
-            Item_Name_dropdown_box.Visible = Item_Name_dropdown_box.Items.Count > 0;
+            Items_Listbox.EndUpdate();
+            is_updating = false;
         }
     }
 }

@@ -35,7 +35,6 @@ namespace Private_universalis_v1
         private ConcurrentQueue<Recent_Sale> pendingSales { get; set; } = new();
 
         private readonly List<string> _allTranslations;
-        private bool _updating;
 
         public static class Server_Names
         {
@@ -116,9 +115,11 @@ namespace Private_universalis_v1
             uiUpdateTimer.Start();
 
             _allTranslations = Translations.Data.Values.Select(t => t.En.ToLower()).OrderBy(x => x).ToList();
+            _allTranslations.RemoveAll(x => x == string.Empty);
 
-            Item_Name_dropdown_box.DropDownStyle = ComboBoxStyle.DropDownList;
-            Item_Name_dropdown_box.AutoCompleteMode = AutoCompleteMode.None;
+            is_updating = true;
+            Items_Listbox.DataSource = _allTranslations;
+            is_updating = false;
         }
 
         private readonly Dictionary<string, int> Cheapest_listings_default = new()
