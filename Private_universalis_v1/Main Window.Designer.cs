@@ -268,6 +268,7 @@
             this.Lich_Button.Name = "Lich_Button";
             this.Lich_Button.Size = new System.Drawing.Size(127, 23);
             this.Lich_Button.TabIndex = 12;
+            this.Lich_Button.Tag = "";
             this.Lich_Button.Text = "Lich";
             this.Lich_Button.UseVisualStyleBackColor = true;
             // 
@@ -1146,7 +1147,7 @@
             this.Golem_Button.Name = "Golem_Button";
             this.Golem_Button.Size = new System.Drawing.Size(127, 23);
             this.Golem_Button.TabIndex = 131;
-            this.Golem_Button.Text = "Golum";
+            this.Golem_Button.Text = "Golem";
             this.Golem_Button.UseVisualStyleBackColor = true;
             // 
             // Bismarck_Box

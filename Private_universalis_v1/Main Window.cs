@@ -36,6 +36,8 @@ namespace Private_universalis_v1
 
         private readonly List<string> _allTranslations;
 
+        private int Lastest_item_id = -1;
+
         public static class Server_Names
         {
             public const string Lich = "lich";
@@ -91,6 +93,15 @@ namespace Private_universalis_v1
             public const string Sephirot = "sephirot";
             public const string Sophia = "sophia";
             public const string Zurvan = "zurvan";
+
+            public static bool Contains(string value)
+            {
+                return typeof(Server_Names)
+                    .GetFields(System.Reflection.BindingFlags.Public |
+                               System.Reflection.BindingFlags.Static |
+                               System.Reflection.BindingFlags.FlattenHierarchy)
+                    .Any(f => f.IsLiteral && f.GetValue(null)?.ToString() == value);
+            }
         }
 
         public Main_Window()
@@ -120,6 +131,17 @@ namespace Private_universalis_v1
             is_updating = true;
             Items_Listbox.DataSource = _allTranslations;
             is_updating = false;
+
+            foreach(var control in Controls)
+            {
+                if (control is Button button)
+                {
+                    if (Server_Names.Contains(button.Text.ToLower()))
+                    {
+                        button.Click += new EventHandler(this.Request_per_server);
+                    }
+                }
+            }
         }
 
         private readonly Dictionary<string, int> Cheapest_listings_default = new()

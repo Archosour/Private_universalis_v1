@@ -22,6 +22,22 @@ namespace Private_universalis_v1
             Get_item_prices_and_show(Item_id);
         }
 
+        private async void Request_per_server(object sender, EventArgs e)
+        {
+            if (sender is Button button)
+            {
+                string server_name = button.Text.ToLower();
+
+                displayedListings.Clear();
+                Display_listings_hashset.Clear();
+
+                displayedHistory.Clear();
+                Display_history_hashset.Clear();
+
+                await Setup_listings_from_request(Lastest_item_id, server_name);
+            }
+        }
+
         private async Task Setup_listings_from_request(int Item_id, string Region = "europe")
         {
             try
@@ -52,8 +68,6 @@ namespace Private_universalis_v1
                             }
                         }
                     }
-                    
-
                 }
                 catch (Exception ex)
                 {
@@ -139,11 +153,17 @@ namespace Private_universalis_v1
                 if (Items_Listbox.SelectedItem != null)
                 {
                     int Item_id = (int)Translations.GetTranslationId(Items_Listbox.SelectedItem.ToString());
+
+                    Lastest_item_id = Item_id;
+
                     Get_item_prices_and_show(Item_id);
                 }
                 else
                 {
                     int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
+
+                    Lastest_item_id = Item_id;
+
                     Get_item_prices_and_show(Item_id);
                 }
             }
@@ -159,6 +179,9 @@ namespace Private_universalis_v1
             Item_Name_input_box.Text = Items_Listbox.SelectedItem.ToString();
 
             int Item_id = (int)Translations.GetTranslationId(Item_Name_input_box.Text);
+
+            Lastest_item_id = Item_id;
+
             Get_item_prices_and_show(Item_id);
         }
 
