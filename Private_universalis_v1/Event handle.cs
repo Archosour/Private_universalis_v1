@@ -9,7 +9,7 @@ namespace Private_universalis_v1
 {
     public partial class Main_Window : Form
     {
-        private async void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
+        private void Items_Grid_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
 

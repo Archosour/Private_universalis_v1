@@ -269,27 +269,28 @@ namespace Private_universalis_v1
             foreach (Listing listing in Listings)
             {
                 if (listing.pricePerUnit == null) continue;
+                if (listing.worldID == null) continue;
 
                 try
                 {
-                    if (listing.pricePerUnit < Cheapest_listings[listing.worldName.ToLower()])
+                    if (listing.pricePerUnit < Cheapest_listings[listing.worldName!.ToLower()])
                     {
                         try
                         {
                             Cheapest_listings[listing.worldName.ToLower()] = (int)listing.pricePerUnit;
                         }
-                        catch (Exception ex)
+                        catch (Exception)
                         {
                             Debug.WriteLine(listing.worldName);
                         }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     Debug.WriteLine(listing.worldName);
                 }
 
-                switch (listing.worldName.ToLower())
+                switch (listing.worldName!.ToLower())
                 {
                     case Server_Names.Lich:
                         if (listing.pricePerUnit < int.MaxValue)
