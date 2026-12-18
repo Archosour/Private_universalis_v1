@@ -22,7 +22,6 @@ namespace Private_universalis_v1
         private BindingSource _listingsSource { get; set; } = [];
         private BindingSource _salesSource { get; set; } = [];
 
-        private HashSet<string> Display_items_hashset { get; set; } = [];
         private HashSet<string> Display_listings_hashset { get; set; } = [];
         private HashSet<string> Display_history_hashset { get; set; } = [];
 
@@ -35,27 +34,27 @@ namespace Private_universalis_v1
         private ConcurrentQueue<Listing> pendingListings { get; set; } = new();
         private ConcurrentQueue<Recent_Sale> pendingSales { get; set; } = new();
 
-        private List<string> _allTranslations;
+        private readonly List<string> _allTranslations;
         private bool _updating;
 
         public static class Server_Names
         {
-            public const string lich = "lich";
-            public const string alpha = "alpha";
-            public const string odin = "odin";
-            public const string phoenix = "phoenix";
-            public const string raiden = "raiden";
-            public const string shiva = "shiva";
-            public const string twintania = "twintania";
-            public const string zodiark = "zodiark";
-            public const string cerberus = "cerberus";
-            public const string louisoix = "louisoix";
-            public const string moogle = "moogle";
-            public const string omega = "omega";
-            public const string phantom = "phantom";
-            public const string ragnarok = "ragnarok";
-            public const string sagittarius = "sagittarius";
-            public const string spriggan = "spriggan";
+            public const string Lich = "lich";
+            public const string Alpha = "alpha";
+            public const string Odin = "odin";
+            public const string Phoenix = "phoenix";
+            public const string Raiden = "raiden";
+            public const string Shiva = "shiva";
+            public const string Twintania = "twintania";
+            public const string Zodiark = "zodiark";
+            public const string Cerberus = "cerberus";
+            public const string Louisoix = "louisoix";
+            public const string Moogle = "moogle";
+            public const string Omega = "omega";
+            public const string Phantom = "phantom";
+            public const string Ragnarok = "ragnarok";
+            public const string Sagittarius = "sagittarius";
+            public const string Spriggan = "spriggan";
             public const string Adamantoise = "adamantoise";
             public const string Cactuar = "cactuar";
             public const string Faerie = "faerie";
@@ -125,24 +124,24 @@ namespace Private_universalis_v1
         private readonly Dictionary<string, int> Cheapest_listings_default = new()
         {
             // Europe - Light
-            {"lich", int.MaxValue},
-            {"alpha", int.MaxValue},
-            {"odin", int.MaxValue},
-            {"phoenix", int.MaxValue},
-            {"raiden", int.MaxValue},
-            {"shiva", int.MaxValue},
-            {"twintania", int.MaxValue},
-            {"zodiark", int.MaxValue},
+            {Server_Names.Lich, int.MaxValue},
+            {Server_Names.Alpha, int.MaxValue},
+            {Server_Names.Odin, int.MaxValue},
+            {Server_Names.Phoenix, int.MaxValue},
+            {Server_Names.Raiden, int.MaxValue},
+            {Server_Names.Shiva, int.MaxValue},
+            {Server_Names.Twintania, int.MaxValue},
+            {Server_Names.Zodiark, int.MaxValue},
 
             // Europe - Chaos
-            {"cerberus", int.MaxValue},
-            {"louisoix", int.MaxValue},
-            {"moogle", int.MaxValue},
-            {"omega", int.MaxValue},
-            {"phantom", int.MaxValue},
-            {"ragnarok", int.MaxValue},
-            {"sagittarius", int.MaxValue},
-            {"spriggan", int.MaxValue},
+            {Server_Names.Cerberus, int.MaxValue},
+            {Server_Names.Louisoix, int.MaxValue},
+            {Server_Names.Moogle, int.MaxValue},
+            {Server_Names.Omega, int.MaxValue},
+            {Server_Names.Phantom, int.MaxValue},
+            {Server_Names.Ragnarok, int.MaxValue},
+            {Server_Names.Sagittarius, int.MaxValue},
+            {Server_Names.Spriggan, int.MaxValue},
 
             // US - Aether
             {Server_Names.Adamantoise, int.MaxValue},
@@ -192,7 +191,7 @@ namespace Private_universalis_v1
             {Server_Names.Zurvan, int.MaxValue},
         };
 
-        private Dictionary<string, int> Cheapest_listings = [];
+        private readonly Dictionary<string, int> Cheapest_listings = [];
 
         private async void Get_item_prices_and_show(int Item_id)
         {
@@ -292,115 +291,115 @@ namespace Private_universalis_v1
 
                 switch (listing.worldName.ToLower())
                 {
-                    case Server_Names.lich:
+                    case Server_Names.Lich:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Lich_Box.Text = Cheapest_listings[Server_Names.lich].ToString();
+                            Lich_Box.Text = Cheapest_listings[Server_Names.Lich].ToString();
                         }
                         break;
 
-                    case Server_Names.alpha:
+                    case Server_Names.Alpha:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Alpha_Box.Text = Cheapest_listings[Server_Names.alpha].ToString();
+                            Alpha_Box.Text = Cheapest_listings[Server_Names.Alpha].ToString();
                         }
                         break;
 
-                    case Server_Names.odin:
+                    case Server_Names.Odin:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Odin_Box.Text = Cheapest_listings[Server_Names.odin].ToString();
+                            Odin_Box.Text = Cheapest_listings[Server_Names.Odin].ToString();
                         }
                         break;
 
-                    case Server_Names.phoenix:
+                    case Server_Names.Phoenix:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Phoenix_Box.Text = Cheapest_listings[Server_Names.phoenix].ToString();
+                            Phoenix_Box.Text = Cheapest_listings[Server_Names.Phoenix].ToString();
                         }
                         break;
 
-                    case Server_Names.raiden:
+                    case Server_Names.Raiden:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Raiden_Box.Text = Cheapest_listings[Server_Names.raiden].ToString();
+                            Raiden_Box.Text = Cheapest_listings[Server_Names.Raiden].ToString();
                         }
                         break;
 
-                    case Server_Names.shiva:
+                    case Server_Names.Shiva:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Shiva_Box.Text = Cheapest_listings[Server_Names.shiva].ToString();
+                            Shiva_Box.Text = Cheapest_listings[Server_Names.Shiva].ToString();
                         }
                         break;
 
-                    case Server_Names.twintania:
+                    case Server_Names.Twintania:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Twintania_Box.Text = Cheapest_listings[Server_Names.twintania].ToString();
+                            Twintania_Box.Text = Cheapest_listings[Server_Names.Twintania].ToString();
                         }
                         break;
 
-                    case Server_Names.zodiark:
+                    case Server_Names.Zodiark:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Zodiark_Box.Text = Cheapest_listings[Server_Names.zodiark].ToString();
+                            Zodiark_Box.Text = Cheapest_listings[Server_Names.Zodiark].ToString();
                         }
                         break;
 
-                    case Server_Names.cerberus:
+                    case Server_Names.Cerberus:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Cerberus_Box.Text = Cheapest_listings[Server_Names.cerberus].ToString();
+                            Cerberus_Box.Text = Cheapest_listings[Server_Names.Cerberus].ToString();
                         }
                         break;
 
-                    case Server_Names.louisoix:
+                    case Server_Names.Louisoix:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Louisoix_Box.Text = Cheapest_listings[Server_Names.louisoix].ToString();
+                            Louisoix_Box.Text = Cheapest_listings[Server_Names.Louisoix].ToString();
                         }
                         break;
 
-                    case Server_Names.moogle:
+                    case Server_Names.Moogle:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Moogle_Box.Text = Cheapest_listings[Server_Names.moogle].ToString();
+                            Moogle_Box.Text = Cheapest_listings[Server_Names.Moogle].ToString();
                         }
                         break;
 
-                    case Server_Names.omega:
+                    case Server_Names.Omega:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Omega_Box.Text = Cheapest_listings[Server_Names.omega].ToString();
+                            Omega_Box.Text = Cheapest_listings[Server_Names.Omega].ToString();
                         }
                         break;
 
-                    case Server_Names.phantom:
+                    case Server_Names.Phantom:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Phantom_Box.Text = Cheapest_listings[Server_Names.phantom].ToString();
+                            Phantom_Box.Text = Cheapest_listings[Server_Names.Phantom].ToString();
                         }
                         break;
 
-                    case Server_Names.ragnarok:
+                    case Server_Names.Ragnarok:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Ragnarok_Box.Text = Cheapest_listings[Server_Names.ragnarok].ToString();
+                            Ragnarok_Box.Text = Cheapest_listings[Server_Names.Ragnarok].ToString();
                         }
                         break;
 
-                    case Server_Names.sagittarius:
+                    case Server_Names.Sagittarius:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Sagittarius_Box.Text = Cheapest_listings[Server_Names.sagittarius].ToString();
+                            Sagittarius_Box.Text = Cheapest_listings[Server_Names.Sagittarius].ToString();
                         }
                         break;
 
-                    case Server_Names.spriggan:
+                    case Server_Names.Spriggan:
                         if (listing.pricePerUnit < int.MaxValue)
                         {
-                            Spriggan_Box.Text = Cheapest_listings[Server_Names.spriggan].ToString();
+                            Spriggan_Box.Text = Cheapest_listings[Server_Names.Spriggan].ToString();
                         }
                         break;
 
@@ -821,6 +820,5 @@ namespace Private_universalis_v1
                 dataGridView.Columns.Add(column);
             }
         }
-
     }
 }
