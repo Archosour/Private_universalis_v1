@@ -34,7 +34,9 @@ namespace Private_universalis_v1
                 {
                     channels = [
                         "listings/add",
-                        "sales/add"
+                        "sales/add",
+                        "listings/remove",
+                        "sales/remove"
                     ];
                 }
                 else
@@ -138,6 +140,8 @@ namespace Private_universalis_v1
         {
             string eventType = Message.GetValue("event", "").AsString;
 
+            string JSON_string = Message.ToJson();
+
             switch (eventType)
             {
                 case "listings/add":
@@ -148,6 +152,13 @@ namespace Private_universalis_v1
                 case "sales/add":
                     LogMessage("Sales received");
                     Handle_sales_message(Message);
+                    break;
+
+                case "listings/remove":
+
+                    break;
+                case "sales/remove":
+
                     break;
             }
         }
