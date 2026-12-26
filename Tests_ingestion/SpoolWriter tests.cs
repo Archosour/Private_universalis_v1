@@ -83,7 +83,6 @@ namespace Tests_ingestion
                 Directory.Delete(directory, recursive: true);
             }
 
-
             [Fact]
             public async Task WriteMultipleRecords_ShouldPreserveOrder()
             {
@@ -228,7 +227,6 @@ namespace Tests_ingestion
                 }
             }
 
-
             [Fact]
             public void CalculateChecksum_ShouldMatchKnownCrc32Value()
             {
@@ -238,7 +236,6 @@ namespace Tests_ingestion
 
                 Assert.Equal(0xCBF43926u, checksum);
             }
-
 
             [Fact]
             public async Task ReadCorruptedPayload_ShouldThrowInvalidDataException()
@@ -293,6 +290,131 @@ namespace Tests_ingestion
                 }
             }
 
+            [Fact]
+            public async Task RecoverDirectory_ShouldPreserveCompleteRecordsAndRemoveIncompleteTail()
+            {
+                string directory = Path.Combine(
+                    Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+                Directory.CreateDirectory(directory);
+
+                try
+                {
+                    string openFile = Path.Combine(directory, "interrupted.open");
+
+                    await using (var writer = new SpoolWriter(directory, 256))
+                    {
+                        await writer.AppendAsync(new SpoolRecord
+                        {
+                            EventId = Guid.NewGuid(),
+                            ConnectionId = Guid.NewGuid(),
+                            SequenceNumber = 1,
+                            ReceivedAtUtc = DateTime.UtcNow,
+                            Payload = [10, 20, 30]
+                        });
+                    }
+
+                    string completedFile = Directory
+                        .GetFiles(directory, "*.segment")
+                        .Single();
+
+                    File.Move(completedFile, openFile);
+
+                    // Simulate a crash during the next record.
+                    await using (var stream = new FileStream(
+                        openFile, FileMode.Append, FileAccess.Write))
+                    {
+                        await stream.WriteAsync(new byte[] { 1, 2, 3, 4, 5 });
+                    }
+
+                    var recovery = new SpoolRecovery();
+
+                    IReadOnlyList<SpoolRecoveryResult> results =
+                        await recovery.RecoverDirectoryAsync(directory);
+
+                    Assert.Single(results);
+
+                    Assert.Equal(1, results[0].RecordsRecovered);
+                    Assert.True(results[0].IncompleteTailRemoved);
+                    Assert.Equal(5, results[0].BytesRemoved);
+
+                    Assert.Single(Directory.GetFiles(directory, "*.segment"));
+                    Assert.Empty(Directory.GetFiles(directory, "*.open"));
+
+                    var reader = new SpoolReader();
+
+                    int recordsRead = 0;
+
+                    await foreach (var record in reader.ReadFileAsync(
+                        results[0].FilePath))
+                    {
+                        recordsRead++;
+                        Assert.Equal(new byte[] { 10, 20, 30 }, record.Payload);
+                    }
+
+                    Assert.Equal(1, recordsRead);
+                }
+                finally
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+            }
+
+            [Fact]
+            public async Task RecoverDirectory_ShouldRejectCorruptedPayload()
+            {
+                string directory = Path.Combine(
+                    Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+
+                Directory.CreateDirectory(directory);
+
+                try
+                {
+                    await using (var writer = new SpoolWriter(directory, 256))
+                    {
+                        await writer.AppendAsync(new SpoolRecord
+                        {
+                            EventId = Guid.NewGuid(),
+                            ConnectionId = Guid.NewGuid(),
+                            SequenceNumber = 1,
+                            ReceivedAtUtc = DateTime.UtcNow,
+                            Payload = [10, 20, 30, 40]
+                        });
+                    }
+
+                    string segmentFile = Directory
+                        .GetFiles(directory, "*.segment")
+                        .Single();
+
+                    string openFile = Path.ChangeExtension(segmentFile, ".open");
+                    File.Move(segmentFile, openFile);
+
+                    // Corrupt the first payload byte.
+                    using (var stream = new FileStream(
+                        openFile, FileMode.Open, FileAccess.ReadWrite))
+                    {
+                        stream.Position = 62;
+
+                        int original = stream.ReadByte();
+
+                        stream.Position = 62;
+                        stream.WriteByte((byte)(original ^ 0xFF));
+                    }
+
+                    var recovery = new SpoolRecovery();
+
+                    await Assert.ThrowsAsync<InvalidDataException>(
+                        async () => await recovery.RecoverDirectoryAsync(directory));
+
+                    // Corrupted data must remain available for investigation.
+                    Assert.True(File.Exists(openFile));
+                    Assert.Empty(Directory.GetFiles(directory, "*.segment"));
+                }
+                finally
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+            }
 
         }
     }
