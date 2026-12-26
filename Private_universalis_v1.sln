@@ -1,9 +1,17 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.11.35327.3
+# Visual Studio Version 18
+VisualStudioVersion = 18.13.12514.329
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_universalis_v1", "Private_universalis_v1\Private_universalis_v1.csproj", "{885479F7-2492-405D-896D-D9E3C7CF8E51}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_Ingestion", "Private_Universalis_v2_Ingestion\Private_Universalis_v2_Ingestion.csproj", "{386E1D17-481F-4E1B-985E-9F10186C7BE4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_Storage", "Private_Universalis_v2_Storage\Private_Universalis_v2_Storage.csproj", "{50497A14-FBF0-47FF-994D-5505589047D0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_Contracts", "Private_Universalis_v2_Contracts\Private_Universalis_v2_Contracts.csproj", "{A2A65F1C-D0E2-4C38-99D6-A58635AD12F9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_API", "Private_Universalis_v2_API\Private_Universalis_v2_API.csproj", "{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -15,6 +23,22 @@ Global
 		{885479F7-2492-405D-896D-D9E3C7CF8E51}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{885479F7-2492-405D-896D-D9E3C7CF8E51}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{885479F7-2492-405D-896D-D9E3C7CF8E51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{386E1D17-481F-4E1B-985E-9F10186C7BE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{386E1D17-481F-4E1B-985E-9F10186C7BE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{386E1D17-481F-4E1B-985E-9F10186C7BE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{386E1D17-481F-4E1B-985E-9F10186C7BE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{50497A14-FBF0-47FF-994D-5505589047D0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{50497A14-FBF0-47FF-994D-5505589047D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{50497A14-FBF0-47FF-994D-5505589047D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{50497A14-FBF0-47FF-994D-5505589047D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2A65F1C-D0E2-4C38-99D6-A58635AD12F9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2A65F1C-D0E2-4C38-99D6-A58635AD12F9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2A65F1C-D0E2-4C38-99D6-A58635AD12F9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2A65F1C-D0E2-4C38-99D6-A58635AD12F9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
