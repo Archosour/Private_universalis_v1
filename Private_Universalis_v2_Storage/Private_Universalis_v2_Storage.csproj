@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="ClickHouse.Driver" Version="1.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Private_Universalis_v2_Contracts\Private_Universalis_v2_Contracts.csproj" />
   </ItemGroup>
 
