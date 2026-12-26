@@ -7,8 +7,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
     {
         private static readonly byte[] Magic = "USPL"u8.ToArray();
 
-        private const ushort FormatVersion = 1;
-        private const int FixedHeaderSize = 58;
+        private const ushort FormatVersion = 2;
+        private const int FixedHeaderSize = 62;
         private const int MaximumPayloadSize = 16 * 1024 * 1024;
 
         public async IAsyncEnumerable<SpoolRecord> ReadFileAsync(
@@ -53,7 +53,9 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                         $"Incomplete record header at offset {recordStart}.");
                 }
 
-                ValidateMagic(header);
+                if (!header.AsSpan(0, 4).SequenceEqual(Magic))
+                    throw new InvalidDataException(
+                        $"Invalid record identifier at offset {recordStart}.");
 
                 ushort version =
                     BinaryPrimitives.ReadUInt16LittleEndian(
@@ -78,26 +80,24 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                     BinaryPrimitives.ReadInt32LittleEndian(
                         header.AsSpan(54, 4));
 
+                uint expectedChecksum =
+                    BinaryPrimitives.ReadUInt32LittleEndian(
+                        header.AsSpan(58, 4));
+
                 if (eventId == Guid.Empty ||
                     connectionId == Guid.Empty)
-                {
                     throw new InvalidDataException(
                         $"Invalid record IDs at offset {recordStart}.");
-                }
 
                 if (ticks < DateTime.MinValue.Ticks ||
                     ticks > DateTime.MaxValue.Ticks)
-                {
                     throw new InvalidDataException(
                         $"Invalid timestamp at offset {recordStart}.");
-                }
 
                 if (payloadLength < 0 ||
                     payloadLength > MaximumPayloadSize)
-                {
                     throw new InvalidDataException(
                         $"Invalid payload length at offset {recordStart}.");
-                }
 
                 byte[] payload = new byte[payloadLength];
 
@@ -113,6 +113,12 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                         $"Incomplete payload at offset {recordStart}.");
                 }
 
+                uint actualChecksum = SpoolChecksum.Calculate(payload);
+
+                if (actualChecksum != expectedChecksum)
+                    throw new InvalidDataException(
+                        $"Checksum mismatch at offset {recordStart}.");
+
                 yield return new SpoolRecord
                 {
                     EventId = eventId,
@@ -122,15 +128,6 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                         ticks, DateTimeKind.Utc),
                     Payload = payload
                 };
-            }
-        }
-
-        private static void ValidateMagic(byte[] header)
-        {
-            if (!header.AsSpan(0, 4).SequenceEqual(Magic))
-            {
-                throw new InvalidDataException(
-                    "Invalid spool record identifier.");
             }
         }
 
@@ -144,8 +141,7 @@ namespace Private_Universalis_v2_Ingestion.Spooling
             while (totalRead < buffer.Length)
             {
                 int bytesRead = await stream.ReadAsync(
-                    buffer.AsMemory(totalRead),
-                    cancellationToken);
+                    buffer.AsMemory(totalRead), cancellationToken);
 
                 if (bytesRead == 0)
                     break;

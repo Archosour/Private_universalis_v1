@@ -7,8 +7,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
     {
         private static readonly byte[] Magic = "USPL"u8.ToArray();
 
-        private const ushort FormatVersion = 1;
-        private const int FixedHeaderSize = 58;
+        private const ushort FormatVersion = 2;
+        private const int FixedHeaderSize = 62;
         private const int MaximumPayloadSize = 16 * 1024 * 1024;
 
         private readonly string _spoolDirectory;
@@ -22,12 +22,10 @@ namespace Private_Universalis_v2_Ingestion.Spooling
         {
             if (string.IsNullOrWhiteSpace(spoolDirectory))
                 throw new ArgumentException(
-                    "Spool directory is required.",
-                    nameof(spoolDirectory));
+                    "Spool directory is required.", nameof(spoolDirectory));
 
             if (maxSegmentSizeMB <= 0)
-                throw new ArgumentOutOfRangeException(
-                    nameof(maxSegmentSizeMB));
+                throw new ArgumentOutOfRangeException(nameof(maxSegmentSizeMB));
 
             _spoolDirectory = Path.GetFullPath(spoolDirectory);
             _maxSegmentSizeBytes = (long)maxSegmentSizeMB * 1024 * 1024;
@@ -66,11 +64,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                 }
 
                 await _currentStream!.WriteAsync(
-                    serializedRecord,
-                    cancellationToken);
+                    serializedRecord, cancellationToken);
 
-                // Flush managed and operating-system buffers to disk.
-                // This provides a stronger durability boundary than FlushAsync.
                 _currentStream.Flush(flushToDisk: true);
             }
             finally
@@ -93,12 +88,10 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                 result.AsSpan(offset, 2), FormatVersion);
             offset += 2;
 
-            record.EventId.TryWriteBytes(
-                result.AsSpan(offset, 16));
+            record.EventId.TryWriteBytes(result.AsSpan(offset, 16));
             offset += 16;
 
-            record.ConnectionId.TryWriteBytes(
-                result.AsSpan(offset, 16));
+            record.ConnectionId.TryWriteBytes(result.AsSpan(offset, 16));
             offset += 16;
 
             BinaryPrimitives.WriteUInt64LittleEndian(
@@ -106,12 +99,17 @@ namespace Private_Universalis_v2_Ingestion.Spooling
             offset += 8;
 
             BinaryPrimitives.WriteInt64LittleEndian(
-                result.AsSpan(offset, 8),
-                record.ReceivedAtUtc.Ticks);
+                result.AsSpan(offset, 8), record.ReceivedAtUtc.Ticks);
             offset += 8;
 
             BinaryPrimitives.WriteInt32LittleEndian(
                 result.AsSpan(offset, 4), record.Payload.Length);
+            offset += 4;
+
+            uint checksum = SpoolChecksum.Calculate(record.Payload);
+
+            BinaryPrimitives.WriteUInt32LittleEndian(
+                result.AsSpan(offset, 4), checksum);
             offset += 4;
 
             record.Payload.CopyTo(result, offset);
@@ -124,8 +122,7 @@ namespace Private_Universalis_v2_Ingestion.Spooling
             string fileName =
                 $"{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.open";
 
-            _currentFilePath = Path.Combine(
-                _spoolDirectory, fileName);
+            _currentFilePath = Path.Combine(_spoolDirectory, fileName);
 
             _currentStream = new FileStream(
                 _currentFilePath,
@@ -146,8 +143,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
 
             await _currentStream.DisposeAsync();
 
-            string completedPath = Path.ChangeExtension(
-                _currentFilePath, ".segment");
+            string completedPath =
+                Path.ChangeExtension(_currentFilePath, ".segment");
 
             File.Move(_currentFilePath, completedPath);
 
@@ -170,4 +167,5 @@ namespace Private_Universalis_v2_Ingestion.Spooling
             }
         }
     }
+
 }
