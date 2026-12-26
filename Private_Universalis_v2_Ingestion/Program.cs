@@ -1,6 +1,7 @@
 using Private_Universalis_v2_Ingestion;
 
 using Private_Universalis_v2_Ingestion.Configuration;
+using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
 
@@ -39,6 +40,9 @@ builder.Services.AddHostedService<Worker>();
 builder.Services.AddSingleton<
     IUniversalisWebSocketFactory,
     ClientWebSocketFactory>();
+
+builder.Services.AddSingleton<IngestionMetrics>();
+builder.Services.AddHostedService<IngestionMonitor>();
 
 var host = builder.Build();
 

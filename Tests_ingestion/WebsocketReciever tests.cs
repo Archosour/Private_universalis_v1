@@ -1,7 +1,9 @@
 ﻿
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using Private_Universalis_v2_Ingestion.Configuration;
+using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
 using System.Collections.Concurrent;
@@ -251,12 +253,16 @@ public sealed class WebSocketReceiverTests
         SpoolWriter writer,
         IUniversalisWebSocketFactory factory)
     {
+        var metrics = new IngestionMetrics();
+
         return new WebSocketReceiver(
             options,
             writer,
             factory,
+            metrics,
             NullLogger<WebSocketReceiver>.Instance);
     }
+
 
     private static UniversalisOptions CreateOptions()
     {
