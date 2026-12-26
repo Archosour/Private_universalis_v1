@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_Cont
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Private_Universalis_v2_API", "Private_Universalis_v2_API\Private_Universalis_v2_API.csproj", "{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests_ingestion", "Tests_ingestion\Tests_ingestion.csproj", "{95DFC9F2-99CC-4FB2-BEB0-DDE7AF0940C6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +41,10 @@ Global
 		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{859DBF73-D2E6-4D7D-BDFD-02ECF2FC114F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{95DFC9F2-99CC-4FB2-BEB0-DDE7AF0940C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{95DFC9F2-99CC-4FB2-BEB0-DDE7AF0940C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{95DFC9F2-99CC-4FB2-BEB0-DDE7AF0940C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{95DFC9F2-99CC-4FB2-BEB0-DDE7AF0940C6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
