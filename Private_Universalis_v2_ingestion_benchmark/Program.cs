@@ -3,8 +3,6 @@ using MongoDB.Bson;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Spooling;
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 
 const int DurationMinutes = 10;
 const int SegmentSizeMB = 256;
@@ -28,7 +26,7 @@ var latencies = new List<double>();
 
 Console.WriteLine("Universalis Spool Benchmark");
 Console.WriteLine("---------------------------");
-Console.WriteLine($"Messages:              {MessageCount:N0}");
+Console.WriteLine($"Duration:              {DurationMinutes} minutes");
 Console.WriteLine($"Segment size:          {SegmentSizeMB} MB");
 Console.WriteLine($"Spool directory:       {spoolDirectory}");
 Console.WriteLine();
@@ -86,6 +84,80 @@ await using (var writer = new SpoolWriter(
 
 stopwatch.Stop();
 
+
+Console.WriteLine();
+Console.WriteLine("Starting read-back verification...");
+
+var reader = new SpoolReader();
+
+string[] segmentFiles = Directory.GetFiles(
+    spoolDirectory, "*.segment");
+
+long recoveredMessages = 0;
+long recoveredPayloadBytes = 0;
+
+var seenSequences = new bool[MessageCount];
+
+foreach (string segmentFile in segmentFiles)
+{
+    Console.WriteLine($"Reading: {Path.GetFileName(segmentFile)}");
+
+    await foreach (SpoolRecord recovered in
+        reader.ReadFileAsync(segmentFile))
+    {
+        // Check that every record belongs to this benchmark run.
+        if (recovered.ConnectionId != connectionId)
+        {
+            throw new InvalidDataException(
+                "Unexpected connection ID found in spool.");
+        }
+
+        // Check sequence number range.
+        if (recovered.SequenceNumber >= (ulong)MessageCount)
+        {
+            throw new InvalidDataException(
+                $"Unexpected sequence number: {recovered.SequenceNumber}");
+        }
+
+        int sequenceIndex = (int)recovered.SequenceNumber;
+
+        // Detect duplicate records.
+        if (seenSequences[sequenceIndex])
+        {
+            throw new InvalidDataException(
+                $"Duplicate sequence number: {recovered.SequenceNumber}");
+        }
+
+        seenSequences[sequenceIndex] = true;
+
+        recoveredMessages++;
+        recoveredPayloadBytes += recovered.Payload.Length;
+    }
+}
+
+long missingMessages = seenSequences.LongCount(
+    sequence => !sequence);
+
+Console.WriteLine();
+Console.WriteLine("========== READ-BACK VERIFICATION ==========");
+Console.WriteLine($"Segment files read:       {segmentFiles.Length:N0}");
+Console.WriteLine($"Messages written:         {MessageCount:N0}");
+Console.WriteLine($"Messages recovered:       {recoveredMessages:N0}");
+Console.WriteLine($"Missing messages:         {missingMessages:N0}");
+Console.WriteLine($"Payload bytes recovered:  {recoveredPayloadBytes:N0}");
+
+if (recoveredMessages != MessageCount || missingMessages != 0)
+{
+    throw new InvalidDataException(
+        "Spool read-back verification failed.");
+}
+
+Console.WriteLine("Checksum validation:       PASSED");
+Console.WriteLine("Sequence validation:      PASSED");
+Console.WriteLine("Connection validation:    PASSED");
+Console.WriteLine("=============================================");
+
+
 TimeSpan cpuAfter = process.TotalProcessorTime;
 process.Refresh();
 
@@ -130,6 +202,9 @@ Console.WriteLine($"CPU time:              {(cpuAfter - cpuBefore).TotalSeconds:
 Console.WriteLine($"Working set:           {process.WorkingSet64 / 1024d / 1024d:N2} MB");
 Console.WriteLine("=============================");
 
+await RunRecoveryTestsAsync(
+    Path.Combine(spoolDirectory, "RecoveryTests"));
+
 Console.WriteLine();
 Console.WriteLine("Benchmark files have been retained for inspection.");
 
@@ -169,4 +244,243 @@ static double Percentile(double[] sortedValues, double percentile)
     index = Math.Clamp(index, 0, sortedValues.Length - 1);
 
     return sortedValues[index];
+}
+
+
+static async Task RunRecoveryTestsAsync(string rootDirectory)
+{
+    Directory.CreateDirectory(rootDirectory);
+
+    Console.WriteLine();
+    Console.WriteLine("========== CRASH RECOVERY TESTS ==========");
+
+    await RunIncompleteTailTestAsync(
+        Path.Combine(rootDirectory, "IncompleteHeader"),
+        20,
+        "Incomplete header");
+
+    await RunIncompleteTailTestAsync(
+        Path.Combine(rootDirectory, "IncompletePayload"),
+        62 + 10,
+        "Incomplete payload");
+
+    await RunCorruptedPayloadTestAsync(
+        Path.Combine(rootDirectory, "CorruptedPayload"));
+
+    Console.WriteLine("===========================================");
+}
+
+static async Task RunIncompleteTailTestAsync(
+    string directory,
+    int partialRecordLength,
+    string testName)
+{
+    Directory.CreateDirectory(directory);
+
+    Guid connectionId = Guid.NewGuid();
+
+    string openFile = await CreateOpenSegmentWithThreeRecordsAsync(
+        directory,
+        connectionId);
+
+    byte[] stagedRecord = await CreateStagedRecordAsync(
+        Path.Combine(directory, "Staging"),
+        connectionId);
+
+    if (partialRecordLength >= stagedRecord.Length)
+        throw new InvalidOperationException(
+            "Partial record length exceeds staged record length.");
+
+    await AppendBytesAsync(
+        openFile,
+        stagedRecord,
+        partialRecordLength);
+
+    var recovery = new SpoolRecovery();
+
+    IReadOnlyList<SpoolRecoveryResult> results =
+        await recovery.RecoverDirectoryAsync(directory);
+
+    if (results.Count != 1)
+        throw new InvalidDataException(
+            $"{testName}: Expected one recovered file.");
+
+    SpoolRecoveryResult result = results[0];
+
+    if (result.RecordsRecovered != 3 ||
+        !result.IncompleteTailRemoved)
+    {
+        throw new InvalidDataException(
+            $"{testName}: Unexpected recovery result.");
+    }
+
+    var reader = new SpoolReader();
+
+    int recoveredCount = 0;
+
+    await foreach (SpoolRecord record in
+        reader.ReadFileAsync(result.FilePath))
+    {
+        if (record.ConnectionId != connectionId)
+            throw new InvalidDataException(
+                $"{testName}: Connection ID mismatch.");
+
+        recoveredCount++;
+    }
+
+    if (recoveredCount != 3)
+        throw new InvalidDataException(
+            $"{testName}: Expected 3 readable records.");
+
+    if (!File.Exists(result.FilePath) ||
+        File.Exists(openFile))
+    {
+        throw new InvalidDataException(
+            $"{testName}: Segment was not finalized correctly.");
+    }
+
+    Console.WriteLine();
+    Console.WriteLine($"{testName}: PASSED");
+    Console.WriteLine($"  Records recovered: {result.RecordsRecovered}");
+    Console.WriteLine($"  Bytes removed:     {result.BytesRemoved}");
+    Console.WriteLine($"  Read-back count:   {recoveredCount}");
+}
+
+static async Task RunCorruptedPayloadTestAsync(string directory)
+{
+    Directory.CreateDirectory(directory);
+
+    Guid connectionId = Guid.NewGuid();
+
+    string openFile = await CreateOpenSegmentWithThreeRecordsAsync(
+        directory,
+        connectionId);
+
+    byte[] stagedRecord = await CreateStagedRecordAsync(
+        Path.Combine(directory, "Staging"),
+        connectionId);
+
+    // Change the final payload byte without updating its checksum.
+    stagedRecord[^1] ^= 0xFF;
+
+    await AppendBytesAsync(
+        openFile,
+        stagedRecord,
+        stagedRecord.Length);
+
+    var recovery = new SpoolRecovery();
+
+    bool rejected = false;
+
+    try
+    {
+        await recovery.RecoverDirectoryAsync(directory);
+    }
+    catch (InvalidDataException)
+    {
+        rejected = true;
+    }
+
+    if (!rejected)
+        throw new InvalidDataException(
+            "Corrupted payload was not rejected.");
+
+    if (!File.Exists(openFile))
+        throw new InvalidDataException(
+            "Corrupted .open file was not preserved.");
+
+    string[] completedFiles =
+        Directory.GetFiles(directory, "*.segment");
+
+    if (completedFiles.Length != 0)
+        throw new InvalidDataException(
+            "Corrupted file was incorrectly finalized.");
+
+    Console.WriteLine();
+    Console.WriteLine("Corrupted payload: PASSED");
+    Console.WriteLine("  Invalid checksum rejected.");
+    Console.WriteLine("  Original .open file preserved.");
+}
+
+static async Task<string> CreateOpenSegmentWithThreeRecordsAsync(
+    string directory,
+    Guid connectionId)
+{
+    await using (var writer = new SpoolWriter(directory, 256))
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            var record = new SpoolRecord
+            {
+                EventId = Guid.NewGuid(),
+                ConnectionId = connectionId,
+                SequenceNumber = (ulong)i,
+                ReceivedAtUtc = DateTime.UtcNow,
+                Payload = CreatePayload(i, 5)
+            };
+
+            await writer.AppendAsync(record);
+        }
+    }
+
+    string[] segmentFiles =
+        Directory.GetFiles(directory, "*.segment");
+
+    if (segmentFiles.Length != 1)
+        throw new InvalidDataException(
+            "Expected exactly one completed test segment.");
+
+    string openFile = Path.ChangeExtension(
+        segmentFiles[0], ".open");
+
+    File.Move(segmentFiles[0], openFile);
+
+    return openFile;
+}
+
+static async Task<byte[]> CreateStagedRecordAsync(
+    string directory,
+    Guid connectionId)
+{
+    Directory.CreateDirectory(directory);
+
+    await using (var writer = new SpoolWriter(directory, 256))
+    {
+        var record = new SpoolRecord
+        {
+            EventId = Guid.NewGuid(),
+            ConnectionId = connectionId,
+            SequenceNumber = 99,
+            ReceivedAtUtc = DateTime.UtcNow,
+            Payload = CreatePayload(99, 5)
+        };
+
+        await writer.AppendAsync(record);
+    }
+
+    string[] files =
+        Directory.GetFiles(directory, "*.segment");
+
+    if (files.Length != 1)
+        throw new InvalidDataException(
+            "Expected exactly one staged record file.");
+
+    return await File.ReadAllBytesAsync(files[0]);
+}
+
+static async Task AppendBytesAsync(
+    string filePath,
+    byte[] source,
+    int count)
+{
+    await using var stream = new FileStream(
+        filePath,
+        FileMode.Append,
+        FileAccess.Write,
+        FileShare.None,
+        bufferSize: 4096,
+        options: FileOptions.Asynchronous);
+
+    await stream.WriteAsync(source.AsMemory(0, count));
+    await stream.FlushAsync();
 }
