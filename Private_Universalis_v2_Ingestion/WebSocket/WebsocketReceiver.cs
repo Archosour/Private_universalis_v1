@@ -1,53 +1,57 @@
 ﻿using MongoDB.Bson;
 using Private_Universalis_v2_Ingestion.Configuration;
-using System.Net.WebSockets;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Spooling;
 
 namespace Private_Universalis_v2_Ingestion.WebSocket
 {
+
+    using System.Net.WebSockets;
+    using MongoDB.Bson;
+
     public sealed class WebSocketReceiver
     {
-        private readonly UniversalisOptions _options;
-        private readonly ILogger<WebSocketReceiver> _logger;
+        private const int BufferSize = 64 * 1024;
+        private const int MaximumMessageSize = 16 * 1024 * 1024;
 
+        private readonly UniversalisOptions _options;
         private readonly SpoolWriter _spoolWriter;
+        private readonly IUniversalisWebSocketFactory _socketFactory;
+        private readonly ILogger<WebSocketReceiver> _logger;
 
         private Guid _connectionId;
         private ulong _sequenceNumber;
 
         public WebSocketReceiver(
-    UniversalisOptions options,
-    SpoolWriter spoolWriter,
-    ILogger<WebSocketReceiver> logger)
+            UniversalisOptions options,
+            SpoolWriter spoolWriter,
+            IUniversalisWebSocketFactory socketFactory,
+            ILogger<WebSocketReceiver> logger)
         {
             _options = options;
             _spoolWriter = spoolWriter;
+            _socketFactory = socketFactory;
             _logger = logger;
         }
 
-        public async Task<ClientWebSocket> ConnectAsync(CancellationToken cancellationToken)
+        public async Task<IUniversalisWebSocket> ConnectAsync(
+            CancellationToken cancellationToken)
         {
-            var socket = new ClientWebSocket();
+            IUniversalisWebSocket socket = _socketFactory.Create();
 
             _connectionId = Guid.NewGuid();
             _sequenceNumber = 0;
 
-            _logger.LogInformation(
-                "Starting new Universalis connection {ConnectionId}",
-                _connectionId);
-
             try
             {
-                _logger.LogInformation("Connecting to Universalis at {Url}", _options.WebSocketUrl);
+                _logger.LogInformation(
+                    "Connecting to Universalis at {Url}. Connection ID: {ConnectionId}",
+                    _options.WebSocketUrl,
+                    _connectionId);
 
                 await socket.ConnectAsync(
                     new Uri(_options.WebSocketUrl),
                     cancellationToken);
-
-                _logger.LogInformation(
-                    "Connected to Universalis. WebSocket state: {State}",
-                    socket.State);
 
                 await SubscribeAsync(socket, cancellationToken);
 
@@ -61,7 +65,7 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
         }
 
         private async Task SubscribeAsync(
-            ClientWebSocket socket,
+            IUniversalisWebSocket socket,
             CancellationToken cancellationToken)
         {
             foreach (string channel in GetChannels())
@@ -72,10 +76,8 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                 { "channel", channel }
             };
 
-                byte[] payload = message.ToBson();
-
                 await socket.SendAsync(
-                    new ArraySegment<byte>(payload),
+                    new ArraySegment<byte>(message.ToBson()),
                     WebSocketMessageType.Binary,
                     true,
                     cancellationToken);
@@ -104,12 +106,9 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
         }
 
         public async Task<byte[]?> ReceiveMessageAsync(
-            ClientWebSocket socket,
+            IUniversalisWebSocket socket,
             CancellationToken cancellationToken)
         {
-            const int BufferSize = 64 * 1024;
-            const int MaximumMessageSize = 16 * 1024 * 1024;
-
             byte[] buffer = new byte[BufferSize];
 
             using var messageStream = new MemoryStream();
@@ -123,8 +122,8 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
                     _logger.LogWarning(
-                        "Universalis closed the WebSocket connection. Status: {Status}",
-                        result.CloseStatus);
+                        "Universalis closed the connection. Status: {Status}",
+                        socket.CloseStatus);
 
                     return null;
                 }
@@ -132,13 +131,13 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                 if (result.MessageType != WebSocketMessageType.Binary)
                 {
                     throw new InvalidDataException(
-                        $"Expected a binary BSON message, received {result.MessageType}.");
+                        $"Expected binary BSON, received {result.MessageType}.");
                 }
 
                 if (messageStream.Length + result.Count > MaximumMessageSize)
                 {
                     throw new InvalidDataException(
-                        $"WebSocket message exceeds the {MaximumMessageSize} byte limit.");
+                        "WebSocket message exceeds the maximum permitted size.");
                 }
 
                 await messageStream.WriteAsync(
@@ -146,19 +145,16 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                     cancellationToken);
 
                 if (result.EndOfMessage)
-                {
                     return messageStream.ToArray();
-                }
             }
         }
 
         public async Task<bool> ReceiveAndStoreAsync(
-    ClientWebSocket socket,
-    CancellationToken cancellationToken)
+            IUniversalisWebSocket socket,
+            CancellationToken cancellationToken)
         {
             byte[]? payload = await ReceiveMessageAsync(
-                socket,
-                cancellationToken);
+                socket, cancellationToken);
 
             if (payload == null)
                 return false;
@@ -174,44 +170,33 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                 Payload = payload
             };
 
-            await _spoolWriter.AppendAsync(
-                record,
-                cancellationToken);
+            await _spoolWriter.AppendAsync(record, cancellationToken);
 
             _logger.LogDebug(
-                "Stored WebSocket message {SequenceNumber}, {PayloadLength} bytes",
+                "Stored message {SequenceNumber}, {PayloadLength} bytes",
                 sequence,
                 payload.Length);
 
             return true;
         }
 
-
         public async Task RunConnectionAsync(
             CancellationToken cancellationToken)
         {
-            using ClientWebSocket socket = await ConnectAsync(
-                cancellationToken);
+            using IUniversalisWebSocket socket =
+                await ConnectAsync(cancellationToken);
 
-            _logger.LogInformation(
-                "Starting Universalis message reception.");
+            _logger.LogInformation("Starting message reception.");
 
             while (!cancellationToken.IsCancellationRequested)
             {
                 bool received = await ReceiveAndStoreAsync(
-                    socket,
-                    cancellationToken);
+                    socket, cancellationToken);
 
                 if (!received)
-                {
-                    _logger.LogWarning(
-                        "Universalis connection closed by remote server.");
-
                     break;
-                }
             }
         }
-
     }
 
 }

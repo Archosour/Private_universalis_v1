@@ -36,6 +36,10 @@ builder.Services.AddSingleton<WebSocketReceiver>();
 // Register the background Worker.
 builder.Services.AddHostedService<Worker>();
 
+builder.Services.AddSingleton<
+    IUniversalisWebSocketFactory,
+    ClientWebSocketFactory>();
+
 var host = builder.Build();
 
 // Recover interrupted spool segments before ingestion starts.
