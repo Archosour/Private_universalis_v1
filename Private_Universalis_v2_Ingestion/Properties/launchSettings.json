@@ -2,7 +2,7 @@
   "profiles": {
     "Private_Universalis_v2_Ingestion": {
       "commandName": "Project",
-      "commandLineArgs": "--test-clickhouse",
+      "commandLineArgs": "--test-raw-insert",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       },
