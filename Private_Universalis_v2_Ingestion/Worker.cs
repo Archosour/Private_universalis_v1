@@ -1,9 +1,19 @@
 using Private_Universalis_v2_Ingestion.WebSocket;
+using System.Diagnostics;
 
 namespace Private_Universalis_v2_Ingestion
 {
     public sealed class Worker : BackgroundService
     {
+        private static readonly TimeSpan InitialRetryDelay =
+            TimeSpan.FromSeconds(5);
+
+        private static readonly TimeSpan MaximumRetryDelay =
+            TimeSpan.FromMinutes(1);
+
+        private static readonly TimeSpan StableConnectionDuration =
+            TimeSpan.FromSeconds(60);
+
         private readonly WebSocketReceiver _receiver;
         private readonly ILogger<Worker> _logger;
 
@@ -18,11 +28,12 @@ namespace Private_Universalis_v2_Ingestion
         protected override async Task ExecuteAsync(
             CancellationToken stoppingToken)
         {
-            TimeSpan retryDelay = TimeSpan.FromSeconds(5);
-            TimeSpan maximumRetryDelay = TimeSpan.FromMinutes(1);
+            TimeSpan retryDelay = InitialRetryDelay;
 
             while (!stoppingToken.IsCancellationRequested)
             {
+                long connectionStarted = Stopwatch.GetTimestamp();
+
                 try
                 {
                     _logger.LogInformation(
@@ -31,7 +42,12 @@ namespace Private_Universalis_v2_Ingestion
                     await _receiver.RunConnectionAsync(stoppingToken);
 
                     if (stoppingToken.IsCancellationRequested)
+                    {
                         break;
+                    }
+
+                    _logger.LogWarning(
+                        "Universalis connection ended normally.");
                 }
                 catch (OperationCanceledException)
                     when (stoppingToken.IsCancellationRequested)
@@ -43,6 +59,18 @@ namespace Private_Universalis_v2_Ingestion
                     _logger.LogError(
                         exception,
                         "Universalis connection failed.");
+                }
+
+                TimeSpan connectionDuration =
+                    Stopwatch.GetElapsedTime(connectionStarted);
+
+                if (connectionDuration >= StableConnectionDuration)
+                {
+                    retryDelay = InitialRetryDelay;
+
+                    _logger.LogInformation(
+                        "Connection was stable for {Duration}. Reconnect delay reset.",
+                        connectionDuration);
                 }
 
                 _logger.LogWarning(
@@ -59,10 +87,16 @@ namespace Private_Universalis_v2_Ingestion
                     break;
                 }
 
-                retryDelay = TimeSpan.FromSeconds(
-                    Math.Min(retryDelay.TotalSeconds * 2,
-                        maximumRetryDelay.TotalSeconds));
+                double nextDelay = Math.Min(
+                    retryDelay.TotalSeconds * 2,
+                    MaximumRetryDelay.TotalSeconds);
+
+                retryDelay = TimeSpan.FromSeconds(nextDelay);
             }
+
+            _logger.LogInformation(
+                "Universalis ingestion worker is stopping.");
         }
     }
+
 }

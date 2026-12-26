@@ -1,14 +1,12 @@
-﻿using MongoDB.Bson;
-using Private_Universalis_v2_Ingestion.Configuration;
+﻿using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Spooling;
+using System.Net.WebSockets;
+using MongoDB.Bson;
+using System.Collections.Concurrent;
 
 namespace Private_Universalis_v2_Ingestion.WebSocket
 {
-
-    using System.Net.WebSockets;
-    using MongoDB.Bson;
-
     public sealed class WebSocketReceiver
     {
         private const int BufferSize = 64 * 1024;
@@ -19,8 +17,8 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
         private readonly IUniversalisWebSocketFactory _socketFactory;
         private readonly ILogger<WebSocketReceiver> _logger;
 
-        private Guid _connectionId;
-        private ulong _sequenceNumber;
+        private readonly ConcurrentDictionary<IUniversalisWebSocket, ConnectionState>
+            _connections = new(ReferenceEqualityComparer.Instance);
 
         public WebSocketReceiver(
             UniversalisOptions options,
@@ -39,21 +37,32 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
         {
             IUniversalisWebSocket socket = _socketFactory.Create();
 
-            _connectionId = Guid.NewGuid();
-            _sequenceNumber = 0;
+            Guid connectionId = Guid.NewGuid();
 
             try
             {
                 _logger.LogInformation(
                     "Connecting to Universalis at {Url}. Connection ID: {ConnectionId}",
                     _options.WebSocketUrl,
-                    _connectionId);
+                    connectionId);
 
                 await socket.ConnectAsync(
                     new Uri(_options.WebSocketUrl),
                     cancellationToken);
 
                 await SubscribeAsync(socket, cancellationToken);
+
+                var state = new ConnectionState(connectionId);
+
+                if (!_connections.TryAdd(socket, state))
+                {
+                    throw new InvalidOperationException(
+                        "Could not register the new WebSocket connection.");
+                }
+
+                _logger.LogInformation(
+                    "Universalis connection established. Connection ID: {ConnectionId}",
+                    connectionId);
 
                 return socket;
             }
@@ -145,7 +154,9 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
                     cancellationToken);
 
                 if (result.EndOfMessage)
+                {
                     return messageStream.ToArray();
+                }
             }
         }
 
@@ -153,28 +164,43 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
             IUniversalisWebSocket socket,
             CancellationToken cancellationToken)
         {
+            if (!_connections.TryGetValue(socket, out ConnectionState? state))
+            {
+                throw new InvalidOperationException(
+                    "The WebSocket connection has not been registered.");
+            }
+
             byte[]? payload = await ReceiveMessageAsync(
-                socket, cancellationToken);
+                socket,
+                cancellationToken);
 
             if (payload == null)
+            {
                 return false;
+            }
 
-            ulong sequence = checked(++_sequenceNumber);
+            // Calculate the next sequence, but do not commit it until the
+            // spool writer confirms that the record has been written.
+            ulong nextSequence = checked(state.SequenceNumber + 1);
 
             var record = new SpoolRecord
             {
                 EventId = Guid.NewGuid(),
-                ConnectionId = _connectionId,
-                SequenceNumber = sequence,
+                ConnectionId = state.ConnectionId,
+                SequenceNumber = nextSequence,
                 ReceivedAtUtc = DateTime.UtcNow,
                 Payload = payload
             };
 
             await _spoolWriter.AppendAsync(record, cancellationToken);
 
+            // Only advance after a successful spool append.
+            state.SequenceNumber = nextSequence;
+
             _logger.LogDebug(
-                "Stored message {SequenceNumber}, {PayloadLength} bytes",
-                sequence,
+                "Stored message {SequenceNumber} for connection {ConnectionId}, {PayloadLength} bytes",
+                nextSequence,
+                state.ConnectionId,
                 payload.Length);
 
             return true;
@@ -183,18 +209,46 @@ namespace Private_Universalis_v2_Ingestion.WebSocket
         public async Task RunConnectionAsync(
             CancellationToken cancellationToken)
         {
-            using IUniversalisWebSocket socket =
-                await ConnectAsync(cancellationToken);
+            IUniversalisWebSocket socket = await ConnectAsync(cancellationToken);
 
-            _logger.LogInformation("Starting message reception.");
-
-            while (!cancellationToken.IsCancellationRequested)
+            try
             {
-                bool received = await ReceiveAndStoreAsync(
-                    socket, cancellationToken);
+                _logger.LogInformation("Starting message reception.");
 
-                if (!received)
-                    break;
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    bool received = await ReceiveAndStoreAsync(
+                        socket,
+                        cancellationToken);
+
+                    if (!received)
+                    {
+                        break;
+                    }
+                }
+            }
+            finally
+            {
+                // Remove the connection's state before disposing its socket.
+                _connections.TryRemove(socket, out _);
+
+                socket.Dispose();
+
+                _logger.LogInformation(
+                    "Universalis WebSocket connection closed and disposed.");
+            }
+        }
+
+        private sealed class ConnectionState
+        {
+            public Guid ConnectionId { get; }
+
+            public ulong SequenceNumber { get; set; }
+
+            public ConnectionState(Guid connectionId)
+            {
+                ConnectionId = connectionId;
+                SequenceNumber = 0;
             }
         }
     }
