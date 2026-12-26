@@ -1,9 +1,12 @@
+using ClickHouse.Driver;
+using ClickHouse.Driver.ADO;
+using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Ingestion;
-
 using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
+using Private_Universalis_v2_Storage.Configuration;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -44,6 +47,34 @@ builder.Services.AddSingleton<
 builder.Services.AddSingleton<IngestionMetrics>();
 builder.Services.AddHostedService<IngestionMonitor>();
 
+builder.Services.Configure<ClickHouseOptions>(
+    builder.Configuration.GetSection(ClickHouseOptions.SectionName));
+
+builder.Services.AddSingleton<ClickHouseClient>(serviceProvider =>
+{
+    var options = serviceProvider
+        .GetRequiredService<IOptions<ClickHouseOptions>>()
+        .Value;
+
+    if (string.IsNullOrWhiteSpace(options.Password))
+    {
+        throw new InvalidOperationException(
+            "ClickHouse password is missing from configuration.");
+    }
+
+    var settings = new ClickHouseClientSettings
+    {
+        Host = options.Host,
+        Port = checked((ushort)options.Port),
+        Protocol = options.Protocol,
+        Database = options.Database,
+        Username = options.Username,
+        Password = options.Password
+    };
+
+    return new ClickHouseClient(settings);
+});
+
 var host = builder.Build();
 
 // Recover interrupted spool segments before ingestion starts.
@@ -58,6 +89,18 @@ foreach (var result in recoveryResults)
         $"Recovered {result.RecordsRecovered} records from " +
         $"{Path.GetFileName(result.FilePath)}. " +
         $"Removed {result.BytesRemoved} incomplete bytes.");
+}
+
+if (args.Contains("--test-clickhouse", StringComparer.OrdinalIgnoreCase))
+{
+    var clickHouseClient = host.Services
+        .GetRequiredService<ClickHouseClient>();
+
+    var result = await clickHouseClient.ExecuteScalarAsync("SELECT 1");
+
+    Console.WriteLine($"ClickHouse connection successful. Result: {result}");
+
+    return;
 }
 
 await host.RunAsync();
