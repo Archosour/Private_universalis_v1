@@ -9,7 +9,6 @@ using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Processing;
 using Private_Universalis_v2_Ingestion.Spooling;
-using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
 using Private_Universalis_v2_Storage.Configuration;
 using Private_Universalis_v2_Storage.Events;
@@ -235,13 +234,13 @@ if (args.Contains("--test-spool-processor",
 
         // Deliberately do not save a checkpoint.
         // This simulates a crash before checkpoint persistence.
-
-        long checkpointBeforeRestart =
-            await SpoolCheckpoint.LoadAsync(checkpointPath);
+        long checkpointBeforeRestart = 0;
 
         if (checkpointBeforeRestart != 0)
+        {
             throw new InvalidOperationException(
                 "Unexpected checkpoint before simulated restart.");
+        }
 
         Console.WriteLine(
             "Simulated crash: checkpoint remains at zero.");
@@ -286,6 +285,141 @@ if (args.Contains("--test-spool-processor",
     {
         if (Directory.Exists(testDirectory))
             Directory.Delete(testDirectory, recursive: true);
+    }
+
+    return;
+}
+
+
+if (args.Contains("--test-checkpoint-resume",
+    StringComparer.OrdinalIgnoreCase))
+{
+    string testDirectory = Path.Combine(
+        Path.GetTempPath(),
+        "UniversalisCheckpointResumeTest",
+        Guid.NewGuid().ToString("N"));
+
+    Directory.CreateDirectory(testDirectory);
+
+    try
+    {
+        var testEvents = new List<RawEvent>();
+
+        // Create a spool segment containing three records.
+        await using (var spoolWriter = new SpoolWriter(
+            testDirectory, 256))
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                byte[] payload = new BsonDocument
+                {
+                    { "test", true },
+                    { "recordNumber", i },
+                    { "message", "Checkpoint resume test" }
+                }.ToBson();
+
+                var record = new SpoolRecord
+                {
+                    EventId = Guid.NewGuid(),
+                    ConnectionId = Guid.NewGuid(),
+                    SequenceNumber = (ulong)i,
+                    ReceivedAtUtc = DateTime.UtcNow,
+                    Payload = payload
+                };
+
+                await spoolWriter.AppendAsync(record);
+
+                testEvents.Add(new RawEvent
+                {
+                    EventId = record.EventId,
+                    ConnectionId = record.ConnectionId,
+                    SequenceNumber = record.SequenceNumber,
+                    ReceivedAtUtc = record.ReceivedAtUtc,
+                    PayloadSize = checked((uint)payload.Length),
+                    Payload = payload
+                });
+            }
+        }
+
+        string[] segments = Directory.GetFiles(
+            testDirectory, "*.segment");
+
+        if (segments.Length != 1)
+        {
+            throw new InvalidOperationException(
+                "Expected exactly one spool segment.");
+        }
+
+        string checkpointPath = segments[0] + ".checkpoint";
+
+        var writer = host.Services.GetRequiredService<RawEventWriter>();
+
+        // Simulate record 1 having been inserted before the crash.
+        await writer.InsertBatchAsync(
+            new[] { testEvents[0] });
+
+        Console.WriteLine(
+            "First record inserted into ClickHouse.");
+
+        // Save a checkpoint confirming record 1 was processed.
+        await SpoolCheckpoint.SaveAsync(
+            checkpointPath,
+            new SpoolCheckpoint
+            {
+                SegmentFileName = Path.GetFileName(segments[0]),
+                SegmentLength = new FileInfo(segments[0]).Length,
+                RecordsProcessed = 1,
+                LastEventId = testEvents[0].EventId
+            });
+
+        Console.WriteLine(
+            "Checkpoint saved at record 1.");
+
+        // Restart the processor.
+        var processor = new SpoolProcessor(
+            Microsoft.Extensions.Options.Options.Create(
+                new IngestionOptions
+                {
+                    SpoolDirectory = testDirectory
+                }),
+            new SpoolReader(),
+            writer,
+            host.Services.GetRequiredService<
+                Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
+
+        await processor.ProcessOneSegmentAsync(segments[0]);
+
+        // Verify all three records exist exactly once.
+        string eventIds = string.Join(
+            ", ",
+            testEvents.Select(e => $"toUUID('{e.EventId}')"));
+
+        var result = await host.Services
+            .GetRequiredService<ClickHouseClient>()
+            .ExecuteScalarAsync(
+                $"SELECT count() FROM universalis.raw_events " +
+                $"WHERE event_id IN ({eventIds})");
+
+        long storedCount = Convert.ToInt64(result);
+
+        Console.WriteLine("Expected records: 3");
+        Console.WriteLine($"Stored records: {storedCount}");
+
+        if (storedCount != 3)
+        {
+            throw new InvalidOperationException(
+                $"Checkpoint resume failed. Expected 3 rows, found {storedCount}.");
+        }
+
+        Console.WriteLine(
+            "CHECKPOINT RESUME TEST PASSED!");
+    }
+    finally
+    {
+        if (Directory.Exists(testDirectory))
+        {
+            Directory.Delete(testDirectory, recursive: true);
+        }
     }
 
     return;

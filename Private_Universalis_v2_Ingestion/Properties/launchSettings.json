@@ -2,7 +2,7 @@
   "profiles": {
     "Private_Universalis_v2_Ingestion": {
       "commandName": "Project",
-      "commandLineArgs": "--test-spool-processor",
+      "commandLineArgs": "--test-bson-roundtrip",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       },

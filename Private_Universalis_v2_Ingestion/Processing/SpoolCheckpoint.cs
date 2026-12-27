@@ -1,46 +1,79 @@
-﻿using System.Globalization;
-using System.Text;
+﻿using System.Text.Json;
 
 namespace Private_Universalis_v2_Ingestion.Processing
 {
-    public static class SpoolCheckpoint
+    public sealed class SpoolCheckpoint
     {
-        public static async Task<long> LoadAsync(
+        public int Version { get; init; } = 1;
+
+        public string SegmentFileName { get; init; } = string.Empty;
+
+        public long SegmentLength { get; init; }
+
+        public long RecordsProcessed { get; init; }
+
+        public Guid LastEventId { get; init; }
+
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            WriteIndented = true
+        };
+
+        public static async Task<SpoolCheckpoint?> LoadAsync(
             string checkpointPath,
             CancellationToken cancellationToken = default)
         {
             if (!File.Exists(checkpointPath))
-                return 0;
+                return null;
 
-            string content = await File.ReadAllTextAsync(
-                checkpointPath, cancellationToken);
+            await using var stream = new FileStream(
+                checkpointPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 4096,
+                options: FileOptions.Asynchronous |
+                         FileOptions.SequentialScan);
 
-            if (!long.TryParse(
-                content,
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out long recordCount) ||
-                recordCount < 0)
+            var checkpoint =
+                await JsonSerializer.DeserializeAsync<SpoolCheckpoint>(
+                    stream, JsonOptions, cancellationToken);
+
+            if (checkpoint == null ||
+                checkpoint.Version != 1 ||
+                string.IsNullOrWhiteSpace(checkpoint.SegmentFileName) ||
+                checkpoint.SegmentLength < 0 ||
+                checkpoint.RecordsProcessed < 0)
             {
                 throw new InvalidDataException(
                     $"Invalid spool checkpoint: {checkpointPath}");
             }
 
-            return recordCount;
+            if (checkpoint.RecordsProcessed == 0 &&
+                checkpoint.LastEventId != Guid.Empty)
+            {
+                throw new InvalidDataException(
+                    $"Invalid checkpoint event ID: {checkpointPath}");
+            }
+
+            if (checkpoint.RecordsProcessed > 0 &&
+                checkpoint.LastEventId == Guid.Empty)
+            {
+                throw new InvalidDataException(
+                    $"Missing checkpoint event ID: {checkpointPath}");
+            }
+
+            return checkpoint;
         }
 
         public static async Task SaveAsync(
             string checkpointPath,
-            long recordCount,
+            SpoolCheckpoint checkpoint,
             CancellationToken cancellationToken = default)
         {
-            if (recordCount < 0)
-                throw new ArgumentOutOfRangeException(nameof(recordCount));
+            ArgumentNullException.ThrowIfNull(checkpoint);
 
             string temporaryPath = checkpointPath + ".tmp";
-
-            byte[] content = Encoding.UTF8.GetBytes(
-                recordCount.ToString(CultureInfo.InvariantCulture));
 
             await using (var stream = new FileStream(
                 temporaryPath,
@@ -51,12 +84,21 @@ namespace Private_Universalis_v2_Ingestion.Processing
                 options: FileOptions.Asynchronous |
                          FileOptions.WriteThrough))
             {
-                await stream.WriteAsync(content, cancellationToken);
+                await JsonSerializer.SerializeAsync(
+                    stream,
+                    checkpoint,
+                    JsonOptions,
+                    cancellationToken);
+
                 await stream.FlushAsync(cancellationToken);
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, checkpointPath, overwrite: true);
+            File.Move(
+                temporaryPath,
+                checkpointPath,
+                overwrite: true);
         }
     }
+
 }

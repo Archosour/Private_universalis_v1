@@ -108,18 +108,57 @@ namespace Private_Universalis_v2_Ingestion.Processing
             _logger.LogInformation("Spool processor stopped.");
         }
 
+        public Task ProcessOneSegmentAsync(
+            string segmentPath,
+            CancellationToken cancellationToken = default)
+        {
+            return ProcessSegmentAsync(segmentPath, cancellationToken);
+        }
+
         private async Task ProcessSegmentAsync(
             string segmentPath,
             CancellationToken cancellationToken)
         {
+            var fileInfo = new FileInfo(segmentPath);
+
+            if (!fileInfo.Exists)
+                throw new FileNotFoundException(
+                    "Spool segment was not found.", segmentPath);
+
             string checkpointPath = segmentPath + ".checkpoint";
 
-            long checkpointRecordCount =
+            SpoolCheckpoint? checkpoint =
                 await SpoolCheckpoint.LoadAsync(
                     checkpointPath, cancellationToken);
 
+            if (checkpoint != null)
+            {
+                if (!string.Equals(
+                    checkpoint.SegmentFileName,
+                    Path.GetFileName(segmentPath),
+                    StringComparison.Ordinal))
+                {
+                    throw new InvalidDataException(
+                        "Checkpoint belongs to a different segment.");
+                }
+
+                if (checkpoint.SegmentLength != fileInfo.Length)
+                {
+                    throw new InvalidDataException(
+                        "Spool segment length changed after checkpoint creation.");
+                }
+            }
+
+            long checkpointRecordCount =
+                checkpoint?.RecordsProcessed ?? 0;
+
+            Guid expectedLastEventId =
+                checkpoint?.LastEventId ?? Guid.Empty;
+
             long recordsRead = 0;
             long recordsInserted = 0;
+
+            Guid lastEventId = Guid.Empty;
 
             var batch = new List<RawEvent>(
                 MaximumBatchRecords);
@@ -142,11 +181,19 @@ namespace Private_Universalis_v2_Ingestion.Processing
 
                 recordsInserted += inserted;
 
-                // Advance the checkpoint only after ClickHouse
-                // has acknowledged the insert.
+                Guid batchLastEventId = batch[^1].EventId;
+
+                var newCheckpoint = new SpoolCheckpoint
+                {
+                    SegmentFileName = Path.GetFileName(segmentPath),
+                    SegmentLength = fileInfo.Length,
+                    RecordsProcessed = recordsRead,
+                    LastEventId = batchLastEventId
+                };
+
                 await SpoolCheckpoint.SaveAsync(
                     checkpointPath,
-                    recordsRead,
+                    newCheckpoint,
                     cancellationToken);
 
                 _logger.LogInformation(
@@ -155,6 +202,8 @@ namespace Private_Universalis_v2_Ingestion.Processing
                     Path.GetFileName(segmentPath),
                     batch.Count,
                     recordsRead);
+
+                lastEventId = batchLastEventId;
 
                 batch.Clear();
                 batchPayloadBytes = 0;
@@ -166,9 +215,21 @@ namespace Private_Universalis_v2_Ingestion.Processing
             {
                 recordsRead++;
 
-                // Skip records already covered by the checkpoint.
                 if (recordsRead <= checkpointRecordCount)
+                {
+                    if (recordsRead == checkpointRecordCount)
+                    {
+                        if (spoolRecord.EventId != expectedLastEventId)
+                        {
+                            throw new InvalidDataException(
+                                "Last event ID does not match the checkpoint.");
+                        }
+
+                        lastEventId = spoolRecord.EventId;
+                    }
+
                     continue;
+                }
 
                 var rawEvent = new RawEvent
                 {
@@ -221,12 +282,6 @@ namespace Private_Universalis_v2_Ingestion.Processing
                 recordsRead,
                 recordsInserted);
         }
-
-        public Task ProcessOneSegmentAsync(
-    string segmentPath,
-    CancellationToken cancellationToken = default)
-        {
-            return ProcessSegmentAsync(segmentPath, cancellationToken);
-        }
     }
+
 }

@@ -11,12 +11,21 @@ namespace Private_Universalis_v2_Ingestion.Spooling
         private const int FixedHeaderSize = 62;
         private const int MaximumPayloadSize = 16 * 1024 * 1024;
 
+        private static readonly TimeSpan MaximumSegmentAge =
+            TimeSpan.FromSeconds(10);
+
         private readonly string _spoolDirectory;
         private readonly long _maxSegmentSizeBytes;
         private readonly SemaphoreSlim _lock = new(1, 1);
 
+        private readonly CancellationTokenSource _rotationCts = new();
+        private readonly Task _rotationTask;
+
         private FileStream? _currentStream;
         private string? _currentFilePath;
+        private DateTime _segmentOpenedAtUtc;
+
+        private bool _disposed;
 
         public SpoolWriter(string spoolDirectory, int maxSegmentSizeMB)
         {
@@ -31,12 +40,17 @@ namespace Private_Universalis_v2_Ingestion.Spooling
             _maxSegmentSizeBytes = (long)maxSegmentSizeMB * 1024 * 1024;
 
             Directory.CreateDirectory(_spoolDirectory);
+
+            // Start the background segment-rotation task.
+            _rotationTask = RunRotationLoopAsync(_rotationCts.Token);
         }
 
         public async Task AppendAsync(
             SpoolRecord record,
             CancellationToken cancellationToken = default)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
             ArgumentNullException.ThrowIfNull(record);
 
             if (record.Payload.Length > MaximumPayloadSize)
@@ -55,6 +69,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
 
             try
             {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+
                 if (_currentStream == null ||
                     _currentStream.Length + serializedRecord.Length >
                     _maxSegmentSizeBytes)
@@ -66,11 +82,46 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                 await _currentStream!.WriteAsync(
                     serializedRecord, cancellationToken);
 
+                // Ensure the record is flushed to disk before returning.
                 _currentStream.Flush(flushToDisk: true);
             }
             finally
             {
                 _lock.Release();
+            }
+        }
+
+        private async Task RunRotationLoopAsync(
+            CancellationToken cancellationToken)
+        {
+            using var timer = new PeriodicTimer(
+                TimeSpan.FromSeconds(1));
+
+            try
+            {
+                while (await timer.WaitForNextTickAsync(cancellationToken))
+                {
+                    await _lock.WaitAsync(cancellationToken);
+
+                    try
+                    {
+                        if (_currentStream != null &&
+                            DateTime.UtcNow - _segmentOpenedAtUtc >=
+                            MaximumSegmentAge)
+                        {
+                            await CloseCurrentSegmentAsync();
+                        }
+                    }
+                    finally
+                    {
+                        _lock.Release();
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                // Normal shutdown.
             }
         }
 
@@ -131,6 +182,8 @@ namespace Private_Universalis_v2_Ingestion.Spooling
                 FileShare.Read,
                 bufferSize: 64 * 1024,
                 options: FileOptions.Asynchronous);
+
+            _segmentOpenedAtUtc = DateTime.UtcNow;
         }
 
         private async Task CloseCurrentSegmentAsync()
@@ -154,18 +207,33 @@ namespace Private_Universalis_v2_Ingestion.Spooling
 
         public async ValueTask DisposeAsync()
         {
-            await _lock.WaitAsync();
+            if (_disposed)
+                return;
+
+            _disposed = true;
+
+            // Stop the timer and wait for any active rotation to finish.
+            _rotationCts.Cancel();
 
             try
             {
-                await CloseCurrentSegmentAsync();
+                await _rotationTask;
             }
             finally
             {
-                _lock.Release();
-                _lock.Dispose();
+                await _lock.WaitAsync();
+
+                try
+                {
+                    await CloseCurrentSegmentAsync();
+                }
+                finally
+                {
+                    _lock.Release();
+                    _lock.Dispose();
+                    _rotationCts.Dispose();
+                }
             }
         }
     }
-
 }
