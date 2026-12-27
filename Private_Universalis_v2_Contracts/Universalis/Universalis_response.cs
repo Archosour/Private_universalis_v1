@@ -1,19 +1,31 @@
-﻿namespace Private_Universalis_v2_Contracts.Universalis
+﻿using MongoDB.Bson.Serialization.Attributes;
+
+namespace Private_Universalis_v2_Contracts.Universalis
 {
+    [BsonIgnoreExtraElements]
     public class Universalis_Response
     {
-        public string? @event { get; set; }
-        public int? item { get; set; }
-        public int? world { get; set; }
+        [BsonElement("event")]
+        public string? Event { get; set; }
+
+        [BsonElement("item")]
+        public int? Item { get; set; }
+
+        [BsonElement("world")]
+        public int? World { get; set; }
     }
 
-    public class Root_Listings : Universalis_Response
+    [BsonIgnoreExtraElements]
+    public sealed class Root_Listings : Universalis_Response
     {
-        public List<Listing>? listings { get; set; }
+        [BsonElement("listings")]
+        public List<Listing>? Listings { get; set; }
     }
 
-    public class Root_Sales : Universalis_Response
+    [BsonIgnoreExtraElements]
+    public sealed class Root_Sales : Universalis_Response
     {
-        public List<Recent_Sale>? sales { get; set; }
+        [BsonElement("sales")]
+        public List<Recent_Sale>? Sales { get; set; }
     }
 }

@@ -1,16 +1,35 @@
-﻿namespace Private_Universalis_v2_Contracts.Universalis
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+
+namespace Private_Universalis_v2_Contracts.Universalis;
+
+[BsonIgnoreExtraElements]
+public sealed class Recent_Sale
 {
-    public class Recent_Sale
-    {
-        public int? item_id { get; set; }
-        public bool? hq { get; set; }
-        public int? pricePerUnit { get; set; }
-        public int? quantity { get; set; }
-        public int? timestamp { get; set; }
-        public bool? onMannequin { get; set; }
-        public string? buyerName { get; set; }
-        public int? total { get; set; }
-        public string? worldName { get; set; }
-        public int? worldID { get; set; }
-    }
+    [BsonElement("hq")]
+    public bool HQ { get; set; }
+
+    [BsonElement("pricePerUnit")]
+    public int PricePerUnit { get; set; }
+
+    [BsonElement("quantity")]
+    public int Quantity { get; set; }
+
+    [BsonElement("timestamp")]
+    public long Timestamp { get; set; }
+
+    [BsonElement("onMannequin")]
+    public bool OnMannequin { get; set; }
+
+    [BsonElement("worldName")]
+    public BsonValue? WorldName { get; set; }
+
+    [BsonElement("worldID")]
+    public BsonValue? WorldID { get; set; }
+
+    [BsonElement("buyerName")]
+    public string? BuyerName { get; set; }
+
+    [BsonElement("total")]
+    public int Total { get; set; }
 }

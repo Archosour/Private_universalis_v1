@@ -3,6 +3,7 @@ using ClickHouse.Driver.ADO;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using Private_Universalis_v2_Contracts.Events;
+using Private_Universalis_v2_Contracts.Universalis;
 using Private_Universalis_v2_Ingestion;
 using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Models;
@@ -425,6 +426,60 @@ if (args.Contains("--test-checkpoint-resume",
     return;
 }
 
+if (args.Contains("--test-bson-roundtrip",
+    StringComparer.OrdinalIgnoreCase))
+{
+    var clickHouseClient = host.Services
+        .GetRequiredService<ClickHouseClient>();
+
+    const string eventId =
+        "e808bd59-69bc-4efc-aaf5-e34792230a76";
+
+    string query = $"""
+        SELECT hex(payload)
+        FROM universalis.raw_events
+        WHERE event_id = toUUID('{eventId}')
+        LIMIT 1
+        """;
+
+    var result = await clickHouseClient.ExecuteScalarAsync(query);
+
+    string? payloadHex = Convert.ToString(result);
+
+    if (string.IsNullOrWhiteSpace(payloadHex))
+    {
+        throw new InvalidOperationException(
+            "No BSON payload was returned from ClickHouse.");
+    }
+
+    byte[] payload = Convert.FromHexString(payloadHex);
+
+    var listingEvent =
+        MongoDB.Bson.Serialization.BsonSerializer
+            .Deserialize<Root_Listings>(payload);
+
+    Console.WriteLine();
+    Console.WriteLine("BSON decoding successful!");
+    Console.WriteLine($"Event: {listingEvent.Event}");
+    Console.WriteLine($"Item: {listingEvent.Item}");
+    Console.WriteLine($"World: {listingEvent.World}");
+    Console.WriteLine($"Listings: {listingEvent.Listings?.Count ?? 0}");
+
+    if (listingEvent.Listings is { Count: > 0 })
+    {
+        var listing = listingEvent.Listings[0];
+
+        Console.WriteLine();
+        Console.WriteLine("First listing:");
+        Console.WriteLine($"Listing ID: {listing.ListingID}");
+        Console.WriteLine($"Price: {listing.PricePerUnit:N0}");
+        Console.WriteLine($"Quantity: {listing.Quantity}");
+        Console.WriteLine($"Retainer: {listing.RetainerName}");
+        Console.WriteLine($"HQ: {listing.HQ}");
+    }
+
+    return;
+}
 
 
 await host.RunAsync();
