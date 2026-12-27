@@ -13,6 +13,7 @@ using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
 using Private_Universalis_v2_Storage.Configuration;
 using Private_Universalis_v2_Storage.Events;
+using Private_Universalis_v2_Storage.Transformation;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -477,6 +478,103 @@ if (args.Contains("--test-bson-roundtrip",
         Console.WriteLine($"Retainer: {listing.RetainerName}");
         Console.WriteLine($"HQ: {listing.HQ}");
     }
+
+    return;
+}
+
+
+
+if (args.Contains("--test-market-transformer",
+    StringComparer.OrdinalIgnoreCase))
+{
+    var clickHouseClient = host.Services
+        .GetRequiredService<ClickHouseClient>();
+
+    var transformer = new MarketEventTransformer();
+
+    const string sql = """
+        SELECT
+            event_id,
+            connection_id,
+            sequence_number,
+            received_at,
+            payload_size,
+            hex(payload) AS payload_hex
+        FROM universalis.raw_events
+        WHERE
+            substring(payload, 6, 5) = 'event'
+            AND
+            (
+                position(payload, 'listings/add') > 0
+                OR position(payload, 'sales/add') > 0
+            )
+        ORDER BY received_at DESC
+        LIMIT 1000
+        """;
+
+    var rows = new List<RawEvent>();
+
+    await using (var reader = await clickHouseClient
+        .ExecuteReaderAsync(sql))
+    {
+        while (await reader.ReadAsync())
+        {
+            rows.Add(new RawEvent
+            {
+                EventId = reader.GetGuid(0),
+                ConnectionId = reader.GetGuid(1),
+                SequenceNumber = reader.GetFieldValue<ulong>(2),
+                ReceivedAtUtc = DateTime.SpecifyKind(
+                    reader.GetDateTime(3),
+                    DateTimeKind.Utc),
+                PayloadSize = Convert.ToUInt32(reader.GetValue(4)),
+                Payload = Convert.FromHexString(
+                    reader.GetString(5))
+            });
+        }
+    }
+
+    var listingMessages = 0;
+    var saleMessages = 0;
+    var listingRecords = 0;
+    var saleRecords = 0;
+    var errors = 0;
+
+    foreach (var rawEvent in rows)
+    {
+        try
+        {
+            var transformed = transformer.Transform(rawEvent);
+
+            if (transformed.Listings.Count > 0)
+            {
+                listingMessages++;
+                listingRecords += transformed.Listings.Count;
+            }
+
+            if (transformed.Sales.Count > 0)
+            {
+                saleMessages++;
+                saleRecords += transformed.Sales.Count;
+            }
+        }
+        catch (Exception exception)
+        {
+            errors++;
+            Console.WriteLine(
+                $"Transformation error: {exception.Message}");
+        }
+    }
+
+    Console.WriteLine();
+    Console.WriteLine("Market transformer test");
+    Console.WriteLine("-----------------------");
+    Console.WriteLine($"Messages retrieved: {rows.Count}");
+    Console.WriteLine($"Listing messages: {listingMessages}");
+    Console.WriteLine($"Listing records: {listingRecords}");
+    Console.WriteLine($"Sale messages: {saleMessages}");
+    Console.WriteLine($"Sale records: {saleRecords}");
+    Console.WriteLine($"Errors: {errors}");
 
     return;
 }

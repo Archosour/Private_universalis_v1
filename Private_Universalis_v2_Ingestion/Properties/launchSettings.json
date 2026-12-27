@@ -2,6 +2,7 @@
   "profiles": {
     "Private_Universalis_v2_Ingestion": {
       "commandName": "Project",
+      "commandLineArgs": "--test-market-transformer",
       "environmentVariables": {
         "DOTNET_ENVIRONMENT": "Development"
       },
