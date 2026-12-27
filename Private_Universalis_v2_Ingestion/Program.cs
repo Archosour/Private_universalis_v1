@@ -1,16 +1,18 @@
 using ClickHouse.Driver;
 using ClickHouse.Driver.ADO;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
+using Private_Universalis_v2_Contracts.Events;
 using Private_Universalis_v2_Ingestion;
 using Private_Universalis_v2_Ingestion.Configuration;
+using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Monitoring;
+using Private_Universalis_v2_Ingestion.Processing;
+using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Ingestion.WebSocket;
 using Private_Universalis_v2_Storage.Configuration;
 using Private_Universalis_v2_Storage.Events;
-
-using MongoDB.Bson;
-using Private_Universalis_v2_Contracts.Events;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -81,6 +83,9 @@ builder.Services.AddSingleton<ClickHouseClient>(serviceProvider =>
 
 builder.Services.AddSingleton<RawEventWriter>();
 
+builder.Services.AddSingleton<SpoolReader>();
+builder.Services.AddHostedService<SpoolProcessor>();
+
 var host = builder.Build();
 
 // Recover interrupted spool segments before ingestion starts.
@@ -109,16 +114,16 @@ if (args.Contains("--test-clickhouse", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+
 if (args.Contains("--test-raw-insert", StringComparer.OrdinalIgnoreCase))
 {
     var writer = host.Services.GetRequiredService<RawEventWriter>();
     var client = host.Services.GetRequiredService<ClickHouseClient>();
 
-    // Create a real BSON document.
     byte[] payload = new BsonDocument
     {
         { "test", true },
-        { "message", "binary round-trip" },
+        { "message", "deduplication retry test" },
         { "createdAtUtc", DateTime.UtcNow }
     }.ToBson();
 
@@ -132,32 +137,160 @@ if (args.Contains("--test-raw-insert", StringComparer.OrdinalIgnoreCase))
         Payload = payload
     };
 
-    // Insert the event.
-    await writer.InsertBatchAsync(new[] { testEvent });
+    // Both calls deliberately use the exact same event and batch.
+    var batch = new[] { testEvent };
 
-    // Read the original binary payload back as hexadecimal.
+    await writer.InsertBatchAsync(batch);
+    Console.WriteLine("First insert completed.");
+
+    await writer.InsertBatchAsync(batch);
+    Console.WriteLine("Second insert (retry) completed.");
+
     var storedResult = await client.ExecuteScalarAsync(
-        $"SELECT hex(payload) FROM universalis.raw_events " +
-        $"WHERE event_id = toUUID('{testEvent.EventId}') LIMIT 1");
+        $"SELECT count() FROM universalis.raw_events " +
+        $"WHERE event_id = toUUID('{testEvent.EventId}')");
 
-    string? storedHex = storedResult?.ToString();
-    string expectedHex = Convert.ToHexString(payload);
+    long storedCount = Convert.ToInt64(storedResult);
 
-    if (!string.Equals(
-        storedHex,
-        expectedHex,
-        StringComparison.OrdinalIgnoreCase))
+    Console.WriteLine($"Event ID: {testEvent.EventId}");
+    Console.WriteLine($"Matching rows in ClickHouse: {storedCount}");
+
+    if (storedCount != 1)
     {
         throw new InvalidOperationException(
-            "BSON round-trip verification failed.");
+            $"Deduplication test failed. Expected 1 row, found {storedCount}.");
     }
 
-    Console.WriteLine("BSON round-trip successful!");
-    Console.WriteLine($"Event ID: {testEvent.EventId}");
-    Console.WriteLine($"Payload size: {payload.Length} bytes");
-    Console.WriteLine("Stored payload matches original payload exactly.");
+    Console.WriteLine("INSERT DEDUPLICATION TEST PASSED!");
 
     return;
 }
+
+
+if (args.Contains("--test-spool-processor",
+    StringComparer.OrdinalIgnoreCase))
+{
+    string testDirectory = Path.Combine(
+        Path.GetTempPath(),
+        "UniversalisSpoolProcessorTest",
+        Guid.NewGuid().ToString("N"));
+
+    Directory.CreateDirectory(testDirectory);
+
+    try
+    {
+        var testEvents = new List<RawEvent>();
+
+        await using (var spoolWriter = new SpoolWriter(
+            testDirectory, 256))
+        {
+            for (int i = 1; i <= 3; i++)
+            {
+                byte[] payload = new BsonDocument
+                {
+                    { "test", true },
+                    { "recordNumber", i },
+                    { "message", "Uncertain insert recovery test" }
+                }.ToBson();
+
+                var record = new SpoolRecord
+                {
+                    EventId = Guid.NewGuid(),
+                    ConnectionId = Guid.NewGuid(),
+                    SequenceNumber = (ulong)i,
+                    ReceivedAtUtc = DateTime.UtcNow,
+                    Payload = payload
+                };
+
+                await spoolWriter.AppendAsync(record);
+
+                testEvents.Add(new RawEvent
+                {
+                    EventId = record.EventId,
+                    ConnectionId = record.ConnectionId,
+                    SequenceNumber = record.SequenceNumber,
+                    ReceivedAtUtc = record.ReceivedAtUtc,
+                    PayloadSize = checked((uint)payload.Length),
+                    Payload = payload
+                });
+            }
+        }
+
+        string[] segments = Directory.GetFiles(
+            testDirectory, "*.segment");
+
+        if (segments.Length != 1)
+            throw new InvalidOperationException(
+                "Expected exactly one spool segment.");
+
+        string checkpointPath = segments[0] + ".checkpoint";
+
+        var writer = host.Services.GetRequiredService<RawEventWriter>();
+
+        // Simulate ClickHouse accepting the batch.
+        await writer.InsertBatchAsync(testEvents);
+
+        Console.WriteLine(
+            "First insert acknowledged by ClickHouse.");
+
+        // Deliberately do not save a checkpoint.
+        // This simulates a crash before checkpoint persistence.
+
+        long checkpointBeforeRestart =
+            await SpoolCheckpoint.LoadAsync(checkpointPath);
+
+        if (checkpointBeforeRestart != 0)
+            throw new InvalidOperationException(
+                "Unexpected checkpoint before simulated restart.");
+
+        Console.WriteLine(
+            "Simulated crash: checkpoint remains at zero.");
+
+        // Restart the processor. It must retry the exact same batch.
+        var processor = new SpoolProcessor(
+            Microsoft.Extensions.Options.Options.Create(
+                new IngestionOptions
+                {
+                    SpoolDirectory = testDirectory
+                }),
+            new SpoolReader(),
+            writer,
+            host.Services.GetRequiredService<
+                Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
+
+        await processor.ProcessOneSegmentAsync(segments[0]);
+
+        string eventIds = string.Join(
+            ", ",
+            testEvents.Select(e => $"toUUID('{e.EventId}')"));
+
+        var result = await host.Services
+            .GetRequiredService<ClickHouse.Driver.ClickHouseClient>()
+            .ExecuteScalarAsync(
+                $"SELECT count() FROM universalis.raw_events " +
+                $"WHERE event_id IN ({eventIds})");
+
+        long storedCount = Convert.ToInt64(result);
+
+        Console.WriteLine("Expected records: 3");
+        Console.WriteLine($"Stored records: {storedCount}");
+
+        if (storedCount != 3)
+            throw new InvalidOperationException(
+                $"Deduplication recovery failed. Expected 3 rows, found {storedCount}.");
+
+        Console.WriteLine(
+            "UNCERTAIN INSERT RECOVERY TEST PASSED!");
+    }
+    finally
+    {
+        if (Directory.Exists(testDirectory))
+            Directory.Delete(testDirectory, recursive: true);
+    }
+
+    return;
+}
+
+
 
 await host.RunAsync();

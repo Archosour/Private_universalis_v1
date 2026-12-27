@@ -16,8 +16,4 @@
     <ProjectReference Include="..\Private_Universalis_v2_Contracts\Private_Universalis_v2_Contracts.csproj" />
     <ProjectReference Include="..\Private_Universalis_v2_Storage\Private_Universalis_v2_Storage.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Processing\" />
-  </ItemGroup>
 </Project>

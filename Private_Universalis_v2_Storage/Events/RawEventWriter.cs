@@ -1,5 +1,7 @@
 ﻿using ClickHouse.Driver;
 using Private_Universalis_v2_Contracts.Events;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Private_Universalis_v2_Storage.Events
 {
@@ -80,11 +82,44 @@ namespace Private_Universalis_v2_Storage.Events
                 ]);
             }
 
+            string deduplicationToken = CreateBatchToken(events);
+
+            var insertOptions = new InsertOptions
+            {
+                MaxDegreeOfParallelism = 1,
+
+                ColumnTypes = InsertSettings.ColumnTypes,
+
+                CustomSettings = new Dictionary<string, object>
+                {
+                    ["insert_deduplication_token"] = deduplicationToken
+                }
+            };
+
             return await _client.InsertBinaryAsync(
                 TableName,
                 Columns,
                 rows,
-                InsertSettings);
+                insertOptions);
+        }
+
+        private static string CreateBatchToken(
+            IReadOnlyCollection<RawEvent> events)
+        {
+            using var hash = IncrementalHash.CreateHash(
+                HashAlgorithmName.SHA256);
+
+            hash.AppendData(Encoding.UTF8.GetBytes("universalis-spool-v1"));
+
+            foreach (var record in events)
+            {
+                byte[] eventIdBytes = record.EventId.ToByteArray();
+                hash.AppendData(eventIdBytes);
+            }
+
+            byte[] digest = hash.GetHashAndReset();
+
+            return $"spool-v1-{Convert.ToHexString(digest)}";
         }
     }
 
