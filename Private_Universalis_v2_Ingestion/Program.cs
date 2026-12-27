@@ -87,6 +87,9 @@ builder.Services.AddSingleton<RawEventWriter>();
 builder.Services.AddSingleton<SpoolReader>();
 builder.Services.AddHostedService<SpoolProcessor>();
 
+builder.Services.AddSingleton<ListingEventWriter>();
+builder.Services.AddSingleton<SaleEventWriter>();
+
 var host = builder.Build();
 
 // Recover interrupted spool segments before ingestion starts.
@@ -168,7 +171,7 @@ if (args.Contains("--test-raw-insert", StringComparer.OrdinalIgnoreCase))
 }
 
 
-if (args.Contains("--test-spool-processor",
+if (args.Contains("--test-uncertain-insert",
     StringComparer.OrdinalIgnoreCase))
 {
     string testDirectory = Path.Combine(
@@ -256,6 +259,8 @@ if (args.Contains("--test-spool-processor",
                 }),
             new SpoolReader(),
             writer,
+            host.Services.GetRequiredService<ListingEventWriter>(),
+            host.Services.GetRequiredService<SaleEventWriter>(),
             host.Services.GetRequiredService<
                 Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
 
@@ -386,6 +391,8 @@ if (args.Contains("--test-checkpoint-resume",
                 }),
             new SpoolReader(),
             writer,
+            host.Services.GetRequiredService<ListingEventWriter>(),
+            host.Services.GetRequiredService<SaleEventWriter>(),
             host.Services.GetRequiredService<
                 Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
 
@@ -575,6 +582,525 @@ if (args.Contains("--test-market-transformer",
     Console.WriteLine($"Sale messages: {saleMessages}");
     Console.WriteLine($"Sale records: {saleRecords}");
     Console.WriteLine($"Errors: {errors}");
+
+    return;
+}
+
+
+
+if (args.Contains("--test-structured-replay",
+    StringComparer.OrdinalIgnoreCase))
+{
+    var clickHouseClient = host.Services
+        .GetRequiredService<ClickHouseClient>();
+
+    var transformer = new MarketEventTransformer();
+
+    var listingWriter = host.Services
+        .GetRequiredService<ListingEventWriter>();
+
+    var saleWriter = host.Services
+        .GetRequiredService<SaleEventWriter>();
+
+    const string sql = """
+        SELECT
+            event_id,
+            connection_id,
+            sequence_number,
+            received_at,
+            payload_size,
+            hex(payload) AS payload_hex
+        FROM universalis.raw_events
+        WHERE substring(payload, 6, 5) = 'event'
+          AND
+          (
+              position(payload, 'listings/add') > 0
+              OR position(payload, 'listings/remove') > 0
+              OR position(payload, 'sales/add') > 0
+          )
+        ORDER BY received_at DESC
+        LIMIT 1000
+        """;
+
+    var rawEvents = new List<RawEvent>();
+
+    await using (var reader = await clickHouseClient
+        .ExecuteReaderAsync(sql))
+    {
+        while (await reader.ReadAsync())
+        {
+            rawEvents.Add(new RawEvent
+            {
+                EventId = reader.GetGuid(0),
+                ConnectionId = reader.GetGuid(1),
+                SequenceNumber = reader.GetFieldValue<ulong>(2),
+                ReceivedAtUtc = DateTime.SpecifyKind(
+                    reader.GetDateTime(3),
+                    DateTimeKind.Utc),
+                PayloadSize = Convert.ToUInt32(reader.GetValue(4)),
+                Payload = Convert.FromHexString(reader.GetString(5))
+            });
+        }
+    }
+
+    var listings = new List<TransformedListingEvent>();
+    var sales = new List<TransformedSaleEvent>();
+
+    foreach (var rawEvent in rawEvents)
+    {
+        var transformed = transformer.Transform(rawEvent);
+
+        listings.AddRange(transformed.Listings);
+        sales.AddRange(transformed.Sales);
+    }
+
+    Console.WriteLine();
+    Console.WriteLine("Structured replay test");
+    Console.WriteLine("----------------------");
+    Console.WriteLine($"Raw messages: {rawEvents.Count}");
+    Console.WriteLine($"Listing records: {listings.Count}");
+    Console.WriteLine($"Sale records: {sales.Count}");
+
+    // First insertion.
+    Console.WriteLine();
+    Console.WriteLine("Attempt 1: inserting batches.");
+
+    await listingWriter.InsertBatchAsync(listings);
+    await saleWriter.InsertBatchAsync(sales);
+
+    Console.WriteLine("First insertion acknowledged.");
+
+    // Second insertion: deliberately replay the exact same objects.
+    Console.WriteLine();
+    Console.WriteLine("Attempt 2: replaying identical batches.");
+
+    await listingWriter.InsertBatchAsync(listings);
+    await saleWriter.InsertBatchAsync(sales);
+
+    Console.WriteLine("Second insertion acknowledged.");
+
+    // Verify that every source event/record combination
+    // appears only once in the destination tables.
+    var eventIds = rawEvents
+        .Select(e => $"toUUID('{e.EventId}')")
+        .ToArray();
+
+    string eventIdList = string.Join(", ", eventIds);
+
+    var listingCount = await clickHouseClient.ExecuteScalarAsync(
+        $"""
+        SELECT count()
+        FROM universalis.listing_events
+        WHERE event_id IN ({eventIdList})
+        """);
+
+    var saleCount = await clickHouseClient.ExecuteScalarAsync(
+        $"""
+        SELECT count()
+        FROM universalis.sale_events
+        WHERE event_id IN ({eventIdList})
+        """);
+
+    long actualListings = Convert.ToInt64(listingCount);
+    long actualSales = Convert.ToInt64(saleCount);
+
+    Console.WriteLine();
+    Console.WriteLine("Replay verification");
+    Console.WriteLine("-------------------");
+    Console.WriteLine($"Expected listing rows: {listings.Count}");
+    Console.WriteLine($"Actual listing rows: {actualListings}");
+    Console.WriteLine($"Expected sale rows: {sales.Count}");
+    Console.WriteLine($"Actual sale rows: {actualSales}");
+
+    if (actualListings != listings.Count ||
+        actualSales != sales.Count)
+    {
+        throw new InvalidOperationException(
+            "Structured replay test failed. " +
+            "The stored row counts do not match the expected counts.");
+    }
+
+    Console.WriteLine();
+    Console.WriteLine("STRUCTURED REPLAY TEST PASSED!");
+
+    return;
+}
+
+
+
+
+if (args.Contains("--test-structured-writers",
+    StringComparer.OrdinalIgnoreCase))
+{
+    var clickHouseClient = host.Services
+        .GetRequiredService<ClickHouseClient>();
+
+    var transformer = new MarketEventTransformer();
+
+    var listingWriter = host.Services
+        .GetRequiredService<ListingEventWriter>();
+
+    var saleWriter = host.Services
+        .GetRequiredService<SaleEventWriter>();
+
+    const string sql = """
+        SELECT
+            event_id,
+            connection_id,
+            sequence_number,
+            received_at,
+            payload_size,
+            hex(payload) AS payload_hex
+        FROM universalis.raw_events
+        WHERE substring(payload, 6, 5) = 'event'
+          AND
+          (
+              position(payload, 'listings/add') > 0
+              OR position(payload, 'listings/remove') > 0
+              OR position(payload, 'sales/add') > 0
+          )
+        ORDER BY received_at DESC
+        LIMIT 1000
+        """;
+
+    var rawEvents = new List<RawEvent>();
+
+    await using (var reader = await clickHouseClient
+        .ExecuteReaderAsync(sql))
+    {
+        while (await reader.ReadAsync())
+        {
+            rawEvents.Add(new RawEvent
+            {
+                EventId = reader.GetGuid(0),
+                ConnectionId = reader.GetGuid(1),
+                SequenceNumber = reader.GetFieldValue<ulong>(2),
+                ReceivedAtUtc = DateTime.SpecifyKind(
+                    reader.GetDateTime(3),
+                    DateTimeKind.Utc),
+                PayloadSize = Convert.ToUInt32(reader.GetValue(4)),
+                Payload = Convert.FromHexString(
+                    reader.GetString(5))
+            });
+        }
+    }
+
+    var listings = new List<TransformedListingEvent>();
+    var sales = new List<TransformedSaleEvent>();
+
+    foreach (var rawEvent in rawEvents)
+    {
+        var transformed = transformer.Transform(rawEvent);
+
+        listings.AddRange(transformed.Listings);
+        sales.AddRange(transformed.Sales);
+    }
+
+    Console.WriteLine($"Raw messages: {rawEvents.Count}");
+    Console.WriteLine($"Listing records prepared: {listings.Count}");
+    Console.WriteLine($"Sale records prepared: {sales.Count}");
+
+    await listingWriter.InsertBatchAsync(listings);
+    Console.WriteLine("Listing batch inserted.");
+
+    await saleWriter.InsertBatchAsync(sales);
+    Console.WriteLine("Sale batch inserted.");
+
+    var listingCount = await clickHouseClient.ExecuteScalarAsync(
+        "SELECT count() FROM universalis.listing_events");
+
+    var saleCount = await clickHouseClient.ExecuteScalarAsync(
+        "SELECT count() FROM universalis.sale_events");
+
+    var listingsWithMateria = await clickHouseClient.ExecuteScalarAsync(
+        "SELECT countIf(notEmpty(materia)) FROM universalis.listing_events");
+
+    Console.WriteLine();
+    Console.WriteLine("Structured writer test");
+    Console.WriteLine("----------------------");
+    Console.WriteLine($"Listing rows in ClickHouse: {listingCount}");
+    Console.WriteLine($"Sale rows in ClickHouse: {saleCount}");
+    Console.WriteLine($"Listings with materia: {listingsWithMateria}");
+
+    return;
+}
+
+
+
+
+if (args.Contains("--test-structured-uncertain-insert",
+    StringComparer.OrdinalIgnoreCase))
+{
+    var client = host.Services.GetRequiredService<ClickHouseClient>();
+    var rawWriter = host.Services.GetRequiredService<RawEventWriter>();
+    var listingWriter = host.Services.GetRequiredService<ListingEventWriter>();
+    var saleWriter = host.Services.GetRequiredService<SaleEventWriter>();
+    var spoolReader = host.Services.GetRequiredService<SpoolReader>();
+
+    string testDirectory = Path.Combine(
+        Path.GetTempPath(),
+        "UniversalisStructuredUncertainInsert",
+        Guid.NewGuid().ToString("N"));
+
+    Directory.CreateDirectory(testDirectory);
+
+    try
+    {
+        // Retrieve ten real market messages from ClickHouse.
+        const string sql = """
+            SELECT
+                event_id,
+                connection_id,
+                sequence_number,
+                received_at,
+                payload_size,
+                hex(payload) AS payload_hex
+            FROM universalis.raw_events
+            WHERE substring(payload, 6, 5) = 'event'
+              AND
+              (
+                  position(payload, 'listings/add') > 0
+                  OR position(payload, 'listings/remove') > 0
+                  OR position(payload, 'sales/add') > 0
+              )
+            ORDER BY received_at DESC
+            LIMIT 10
+            """;
+
+        var sourceEvents = new List<RawEvent>();
+
+        await using (var reader = await client.ExecuteReaderAsync(sql))
+        {
+            while (await reader.ReadAsync())
+            {
+                sourceEvents.Add(new RawEvent
+                {
+                    EventId = reader.GetGuid(0),
+                    ConnectionId = reader.GetGuid(1),
+                    SequenceNumber = reader.GetFieldValue<ulong>(2),
+                    ReceivedAtUtc = DateTime.SpecifyKind(
+                        reader.GetDateTime(3),
+                        DateTimeKind.Utc),
+                    PayloadSize = Convert.ToUInt32(reader.GetValue(4)),
+                    Payload = Convert.FromHexString(reader.GetString(5))
+                });
+            }
+        }
+
+        if (sourceEvents.Count != 10)
+        {
+            throw new InvalidOperationException(
+                $"Expected 10 source events, found {sourceEvents.Count}.");
+        }
+
+        Console.WriteLine(
+            $"Retrieved {sourceEvents.Count} source messages.");
+
+        // Give every copied message a fresh EventId.
+        // This isolates the test from existing production records.
+        var testEvents = sourceEvents
+            .Select(source => new RawEvent
+            {
+                EventId = Guid.NewGuid(),
+                ConnectionId = source.ConnectionId,
+                SequenceNumber = source.SequenceNumber,
+                ReceivedAtUtc = DateTime.UtcNow,
+                PayloadSize = source.PayloadSize,
+                Payload = source.Payload
+            })
+            .ToList();
+
+        Console.WriteLine(
+            "Generated 10 fresh event IDs for the test.");
+
+        // Create a temporary spool segment using the fresh IDs.
+        await using (var spoolWriter = new SpoolWriter(
+            testDirectory, 256))
+        {
+            foreach (var item in testEvents)
+            {
+                await spoolWriter.AppendAsync(new SpoolRecord
+                {
+                    EventId = item.EventId,
+                    ConnectionId = item.ConnectionId,
+                    SequenceNumber = item.SequenceNumber,
+                    ReceivedAtUtc = item.ReceivedAtUtc,
+                    Payload = item.Payload
+                });
+            }
+        }
+
+        string[] segments = Directory.GetFiles(
+            testDirectory, "*.segment");
+
+        if (segments.Length != 1)
+        {
+            throw new InvalidOperationException(
+                $"Expected exactly one spool segment, found {segments.Length}.");
+        }
+
+        // Transform the copied messages.
+        var transformer = new MarketEventTransformer();
+
+        var listings = new List<TransformedListingEvent>();
+        var sales = new List<TransformedSaleEvent>();
+
+        foreach (var item in testEvents)
+        {
+            var transformed = transformer.Transform(item);
+
+            listings.AddRange(transformed.Listings);
+            sales.AddRange(transformed.Sales);
+        }
+
+        Console.WriteLine(
+            $"Listing records prepared: {listings.Count}");
+
+        Console.WriteLine(
+            $"Sale records prepared: {sales.Count}");
+
+        if (listings.Count == 0 && sales.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "The selected messages produced no structured records. " +
+                "Choose another source sample.");
+        }
+
+        // First attempt: insert all three batches.
+        // Deliberately do not save a checkpoint.
+        await rawWriter.InsertBatchAsync(testEvents);
+        await listingWriter.InsertBatchAsync(listings);
+        await saleWriter.InsertBatchAsync(sales);
+
+        Console.WriteLine();
+        Console.WriteLine(
+            "First insertion acknowledged by ClickHouse.");
+
+        Console.WriteLine(
+            "Simulated crash: checkpoint was not saved.");
+
+        // Simulate restart: the processor must replay the segment.
+        var processor = new SpoolProcessor(
+            Microsoft.Extensions.Options.Options.Create(
+                new IngestionOptions
+                {
+                    SpoolDirectory = testDirectory
+                }),
+            spoolReader,
+            rawWriter,
+            listingWriter,
+            saleWriter,
+            host.Services.GetRequiredService<
+                Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
+
+        await processor.ProcessOneSegmentAsync(segments[0]);
+
+        Console.WriteLine();
+        Console.WriteLine("Replay completed.");
+
+        // Build a filter using only the fresh test IDs.
+        string eventIdList = string.Join(
+            ", ",
+            testEvents.Select(e => $"toUUID('{e.EventId}')"));
+
+        // Verify raw messages and distinct event IDs.
+        var rawResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT
+                count()
+            FROM universalis.raw_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        var rawUniqueResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT
+                uniqExact(event_id)
+            FROM universalis.raw_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        // Verify listing records and distinct event/record combinations.
+        var listingResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT count()
+            FROM universalis.listing_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        var listingUniqueResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT uniqExact(tuple(event_id, record_index))
+            FROM universalis.listing_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        // Verify sale records and distinct event/record combinations.
+        var saleResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT count()
+            FROM universalis.sale_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        var saleUniqueResult = await client.ExecuteScalarAsync(
+            $"""
+            SELECT uniqExact(tuple(event_id, record_index))
+            FROM universalis.sale_events
+            WHERE event_id IN ({eventIdList})
+            """);
+
+        long actualRaw = Convert.ToInt64(rawResult);
+        long uniqueRaw = Convert.ToInt64(rawUniqueResult);
+
+        long actualListings = Convert.ToInt64(listingResult);
+        long uniqueListings = Convert.ToInt64(listingUniqueResult);
+
+        long actualSales = Convert.ToInt64(saleResult);
+        long uniqueSales = Convert.ToInt64(saleUniqueResult);
+
+        Console.WriteLine();
+        Console.WriteLine("Clean structured uncertain-insert verification");
+        Console.WriteLine("------------------------------------------------");
+
+        Console.WriteLine(
+            $"Raw messages: expected {testEvents.Count}, " +
+            $"actual {actualRaw}, unique {uniqueRaw}");
+
+        Console.WriteLine(
+            $"Listing records: expected {listings.Count}, " +
+            $"actual {actualListings}, unique {uniqueListings}");
+
+        Console.WriteLine(
+            $"Sale records: expected {sales.Count}, " +
+            $"actual {actualSales}, unique {uniqueSales}");
+
+        bool passed =
+            actualRaw == testEvents.Count &&
+            uniqueRaw == testEvents.Count &&
+            actualListings == listings.Count &&
+            uniqueListings == listings.Count &&
+            actualSales == sales.Count &&
+            uniqueSales == sales.Count;
+
+        if (!passed)
+        {
+            throw new InvalidOperationException(
+                "Clean uncertain-insert test failed. " +
+                "One or more tables contain missing or duplicate records.");
+        }
+
+        Console.WriteLine();
+        Console.WriteLine(
+            "CLEAN STRUCTURED UNCERTAIN-INSERT TEST PASSED!");
+    }
+    finally
+    {
+        if (Directory.Exists(testDirectory))
+        {
+            Directory.Delete(testDirectory, recursive: true);
+        }
+    }
 
     return;
 }

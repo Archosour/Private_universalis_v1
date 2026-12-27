@@ -3,6 +3,7 @@ using Private_Universalis_v2_Contracts.Events;
 using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Storage.Events;
+using Private_Universalis_v2_Storage.Transformation;
 
 namespace Private_Universalis_v2_Ingestion.Processing
 {
@@ -19,20 +20,28 @@ namespace Private_Universalis_v2_Ingestion.Processing
 
         private readonly string _spoolDirectory;
         private readonly SpoolReader _reader;
-        private readonly RawEventWriter _writer;
+        private readonly RawEventWriter _rawEventWriter;
+        private readonly ListingEventWriter _listingEventWriter;
+        private readonly SaleEventWriter _saleEventWriter;
+        private readonly MarketEventTransformer _transformer;
         private readonly ILogger<SpoolProcessor> _logger;
 
         public SpoolProcessor(
             IOptions<IngestionOptions> options,
             SpoolReader reader,
-            RawEventWriter writer,
+            RawEventWriter rawEventWriter,
+            ListingEventWriter listingEventWriter,
+            SaleEventWriter saleEventWriter,
             ILogger<SpoolProcessor> logger)
         {
             _spoolDirectory = Path.GetFullPath(
                 options.Value.SpoolDirectory);
 
             _reader = reader;
-            _writer = writer;
+            _rawEventWriter = rawEventWriter;
+            _listingEventWriter = listingEventWriter;
+            _saleEventWriter = saleEventWriter;
+            _transformer = new MarketEventTransformer();
             _logger = logger;
         }
 
@@ -158,7 +167,8 @@ namespace Private_Universalis_v2_Ingestion.Processing
             long recordsRead = 0;
             long recordsInserted = 0;
 
-            Guid lastEventId = Guid.Empty;
+            long listingRecordsInserted = 0;
+            long saleRecordsInserted = 0;
 
             var batch = new List<RawEvent>(
                 MaximumBatchRecords);
@@ -177,10 +187,34 @@ namespace Private_Universalis_v2_Ingestion.Processing
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                long inserted = await _writer.InsertBatchAsync(batch);
+                // 1. Preserve the original messages in raw_events.
+                long inserted = await _rawEventWriter.InsertBatchAsync(batch);
 
                 recordsInserted += inserted;
 
+                // 2. Transform the original BSON messages.
+                var listings = new List<TransformedListingEvent>();
+                var sales = new List<TransformedSaleEvent>();
+
+                foreach (var rawEvent in batch)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var transformed = _transformer.Transform(rawEvent);
+
+                    listings.AddRange(transformed.Listings);
+                    sales.AddRange(transformed.Sales);
+                }
+
+                // 3. Insert structured listing events.
+                await _listingEventWriter.InsertBatchAsync(
+                    listings, cancellationToken);
+
+                // 4. Insert structured sale events.
+                await _saleEventWriter.InsertBatchAsync(
+                    sales, cancellationToken);
+
+                // 5. Only now is the batch fully processed.
                 Guid batchLastEventId = batch[^1].EventId;
 
                 var newCheckpoint = new SpoolCheckpoint
@@ -196,14 +230,18 @@ namespace Private_Universalis_v2_Ingestion.Processing
                     newCheckpoint,
                     cancellationToken);
 
+                listingRecordsInserted += listings.Count;
+                saleRecordsInserted += sales.Count;
+
                 _logger.LogInformation(
-                    "Segment {Segment}: batch acknowledged. " +
-                    "Batch records: {BatchCount}, checkpoint: {Checkpoint}.",
+                    "Segment {Segment}: batch completed. " +
+                    "Raw messages: {RawCount}, listings: {ListingCount}, " +
+                    "sales: {SaleCount}, checkpoint: {Checkpoint}.",
                     Path.GetFileName(segmentPath),
                     batch.Count,
+                    listings.Count,
+                    sales.Count,
                     recordsRead);
-
-                lastEventId = batchLastEventId;
 
                 batch.Clear();
                 batchPayloadBytes = 0;
@@ -224,8 +262,6 @@ namespace Private_Universalis_v2_Ingestion.Processing
                             throw new InvalidDataException(
                                 "Last event ID does not match the checkpoint.");
                         }
-
-                        lastEventId = spoolRecord.EventId;
                     }
 
                     continue;
@@ -277,11 +313,14 @@ namespace Private_Universalis_v2_Ingestion.Processing
 
             _logger.LogInformation(
                 "Completed segment {Segment}. " +
-                "Records read: {RecordsRead}, records inserted: {RecordsInserted}.",
+                "Raw messages: {RawCount}, raw records inserted: {RawInserted}, " +
+                "listing records: {ListingCount}, sale records: {SaleCount}.",
                 Path.GetFileName(segmentPath),
                 recordsRead,
-                recordsInserted);
+                recordsInserted,
+                listingRecordsInserted,
+                saleRecordsInserted);
         }
     }
-
 }
+
