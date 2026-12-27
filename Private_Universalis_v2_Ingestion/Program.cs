@@ -1,3 +1,4 @@
+
 using ClickHouse.Driver;
 using ClickHouse.Driver.ADO;
 using Microsoft.Extensions.Options;
@@ -17,6 +18,10 @@ using Private_Universalis_v2_Storage.Transformation;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+// ------------------------------------------------------------
+// Configuration
+// ------------------------------------------------------------
+
 // Load Universalis configuration.
 var universalisOptions =
     builder.Configuration
@@ -35,6 +40,10 @@ var ingestionOptions =
 
 builder.Services.AddSingleton(ingestionOptions);
 
+// ------------------------------------------------------------
+// Spool and WebSocket services
+// ------------------------------------------------------------
+
 // Register the spool writer.
 builder.Services.AddSingleton<SpoolWriter>(_ =>
     new SpoolWriter(
@@ -44,15 +53,23 @@ builder.Services.AddSingleton<SpoolWriter>(_ =>
 // Register the WebSocket receiver.
 builder.Services.AddSingleton<WebSocketReceiver>();
 
-// Register the background Worker.
-builder.Services.AddHostedService<Worker>();
-
 builder.Services.AddSingleton<
     IUniversalisWebSocketFactory,
     ClientWebSocketFactory>();
 
+// ------------------------------------------------------------
+// Monitoring
+// ------------------------------------------------------------
+
 builder.Services.AddSingleton<IngestionMetrics>();
+
+// Register the monitor first.
+// Hosted services are stopped in reverse registration order.
 builder.Services.AddHostedService<IngestionMonitor>();
+
+// ------------------------------------------------------------
+// ClickHouse
+// ------------------------------------------------------------
 
 builder.Services.Configure<ClickHouseOptions>(
     builder.Configuration.GetSection(ClickHouseOptions.SectionName));
@@ -82,29 +99,66 @@ builder.Services.AddSingleton<ClickHouseClient>(serviceProvider =>
     return new ClickHouseClient(settings);
 });
 
+// ------------------------------------------------------------
+// Event writers and spool processing
+// ------------------------------------------------------------
+
 builder.Services.AddSingleton<RawEventWriter>();
-
-builder.Services.AddSingleton<SpoolReader>();
-builder.Services.AddHostedService<SpoolProcessor>();
-
 builder.Services.AddSingleton<ListingEventWriter>();
 builder.Services.AddSingleton<SaleEventWriter>();
 
+builder.Services.AddSingleton<SpoolReader>();
+
+// Register SpoolProcessor as a singleton.
+// Both the hosted service and shutdown coordinator
+// must use this exact same instance.
+builder.Services.AddSingleton<SpoolProcessor>();
+
+// Register the singleton instance as a hosted service.
+builder.Services.AddHostedService<SpoolProcessor>(
+    serviceProvider =>
+        serviceProvider.GetRequiredService<SpoolProcessor>());
+
+// ------------------------------------------------------------
+// Host shutdown configuration
+// ------------------------------------------------------------
+
+builder.Services.Configure<HostOptions>(options =>
+{
+    options.ShutdownTimeout = TimeSpan.FromMinutes(6);
+});
+
+// ------------------------------------------------------------
+// Shutdown coordinator and WebSocket worker
+// ------------------------------------------------------------
+
+// The coordinator must be registered AFTER SpoolProcessor
+// and BEFORE Worker.
+//
+// Hosted services stop in reverse registration order.
+//
+// Shutdown order:
+// 1. Worker stops receiving WebSocket messages.
+// 2. Coordinator closes the spool writer.
+// 3. Coordinator drains the spool processor.
+// 4. SpoolProcessor stops.
+// 5. IngestionMonitor stops.
+
+builder.Services.AddHostedService<IngestionShutdownCoordinator>();
+
+// Register Worker LAST.
+// It will therefore stop FIRST.
+builder.Services.AddHostedService<Worker>();
+
+// ------------------------------------------------------------
+// Build host
+// ------------------------------------------------------------
+
 var host = builder.Build();
 
-// Recover interrupted spool segments before ingestion starts.
-var recovery = new SpoolRecovery();
-
-var recoveryResults = await recovery.RecoverDirectoryAsync(
-    ingestionOptions.SpoolDirectory);
-
-foreach (var result in recoveryResults)
-{
-    Console.WriteLine(
-        $"Recovered {result.RecordsRecovered} records from " +
-        $"{Path.GetFileName(result.FilePath)}. " +
-        $"Removed {result.BytesRemoved} incomplete bytes.");
-}
+// ------------------------------------------------------------
+// Diagnostic test: ClickHouse connection
+// ------------------------------------------------------------
 
 if (args.Contains("--test-clickhouse", StringComparer.OrdinalIgnoreCase))
 {
@@ -118,6 +172,9 @@ if (args.Contains("--test-clickhouse", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// ------------------------------------------------------------
+// Diagnostic test: raw insert deduplication
+// ------------------------------------------------------------
 
 if (args.Contains("--test-raw-insert", StringComparer.OrdinalIgnoreCase))
 {
@@ -170,6 +227,9 @@ if (args.Contains("--test-raw-insert", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+// ------------------------------------------------------------
+// Diagnostic test: uncertain raw insert recovery
+// ------------------------------------------------------------
 
 if (args.Contains("--test-uncertain-insert",
     StringComparer.OrdinalIgnoreCase))
@@ -297,6 +357,9 @@ if (args.Contains("--test-uncertain-insert",
     return;
 }
 
+// ------------------------------------------------------------
+// Diagnostic test: checkpoint resume
+// ------------------------------------------------------------
 
 if (args.Contains("--test-checkpoint-resume",
     StringComparer.OrdinalIgnoreCase))
@@ -434,6 +497,10 @@ if (args.Contains("--test-checkpoint-resume",
     return;
 }
 
+// ------------------------------------------------------------
+// Diagnostic test: BSON roundtrip
+// ------------------------------------------------------------
+
 if (args.Contains("--test-bson-roundtrip",
     StringComparer.OrdinalIgnoreCase))
 {
@@ -489,7 +556,9 @@ if (args.Contains("--test-bson-roundtrip",
     return;
 }
 
-
+// ------------------------------------------------------------
+// Diagnostic test: market transformer
+// ------------------------------------------------------------
 
 if (args.Contains("--test-market-transformer",
     StringComparer.OrdinalIgnoreCase))
@@ -586,7 +655,9 @@ if (args.Contains("--test-market-transformer",
     return;
 }
 
-
+// ------------------------------------------------------------
+// Diagnostic test: structured replay
+// ------------------------------------------------------------
 
 if (args.Contains("--test-structured-replay",
     StringComparer.OrdinalIgnoreCase))
@@ -726,8 +797,9 @@ if (args.Contains("--test-structured-replay",
     return;
 }
 
-
-
+// ------------------------------------------------------------
+// Diagnostic test: structured writers
+// ------------------------------------------------------------
 
 if (args.Contains("--test-structured-writers",
     StringComparer.OrdinalIgnoreCase))
@@ -825,8 +897,9 @@ if (args.Contains("--test-structured-writers",
     return;
 }
 
-
-
+// ------------------------------------------------------------
+// Diagnostic test: structured uncertain insert
+// ------------------------------------------------------------
 
 if (args.Contains("--test-structured-uncertain-insert",
     StringComparer.OrdinalIgnoreCase))
@@ -1105,5 +1178,28 @@ if (args.Contains("--test-structured-uncertain-insert",
     return;
 }
 
+// ------------------------------------------------------------
+// Spool recovery
+// ------------------------------------------------------------
+
+// Recover interrupted spool segments before ingestion starts.
+// This must happen before the hosted services are started.
+
+var recovery = new SpoolRecovery();
+
+var recoveryResults = await recovery.RecoverDirectoryAsync(
+    ingestionOptions.SpoolDirectory);
+
+foreach (var result in recoveryResults)
+{
+    Console.WriteLine(
+        $"Recovered {result.RecordsRecovered} records from " +
+        $"{Path.GetFileName(result.FilePath)}. " +
+        $"Removed {result.BytesRemoved} incomplete bytes.");
+}
+
+// ------------------------------------------------------------
+// Start ingestion
+// ------------------------------------------------------------
 
 await host.RunAsync();

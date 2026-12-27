@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿
+using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Contracts.Events;
 using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Spooling;
@@ -26,6 +27,12 @@ namespace Private_Universalis_v2_Ingestion.Processing
         private readonly MarketEventTransformer _transformer;
         private readonly ILogger<SpoolProcessor> _logger;
 
+        private readonly TaskCompletionSource _executionCompleted =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private int _drainRequested;
+        private Exception? _executionFailure;
+
         public SpoolProcessor(
             IOptions<IngestionOptions> options,
             SpoolReader reader,
@@ -45,83 +52,166 @@ namespace Private_Universalis_v2_Ingestion.Processing
             _logger = logger;
         }
 
-        protected override async Task ExecuteAsync(
-            CancellationToken stoppingToken)
+        public async Task<bool> DrainAsync(
+            TimeSpan timeout,
+            CancellationToken cancellationToken = default)
         {
-            Directory.CreateDirectory(_spoolDirectory);
+            if (timeout <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(timeout),
+                    "Timeout must be greater than zero.");
+            }
 
-            string lockPath = Path.Combine(
-                _spoolDirectory, ".processor.lock");
-
-            FileStream processorLock;
+            Interlocked.Exchange(ref _drainRequested, 1);
 
             try
             {
-                processorLock = new FileStream(
-                    lockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None);
-            }
-            catch (IOException exception)
-            {
-                _logger.LogCritical(
-                    exception,
-                    "Another spool processor appears to be running.");
+                await _executionCompleted.Task.WaitAsync(
+                    timeout,
+                    cancellationToken);
 
-                throw;
-            }
-
-            await using (processorLock)
-            {
-                _logger.LogInformation(
-                    "Spool processor started. Directory: {Directory}",
-                    _spoolDirectory);
-
-                while (!stoppingToken.IsCancellationRequested)
+                if (_executionFailure != null)
                 {
-                    try
+                    throw new InvalidOperationException(
+                        "Spool processor stopped because of an execution failure.",
+                        _executionFailure);
+                }
+
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                _logger.LogWarning(
+                    "Spool processor drain timed out after {Timeout}.",
+                    timeout);
+
+                return false;
+            }
+        }
+
+        protected override async Task ExecuteAsync(
+            CancellationToken stoppingToken)
+        {
+            try
+            {
+                Directory.CreateDirectory(_spoolDirectory);
+
+                string lockPath = Path.Combine(
+                    _spoolDirectory, ".processor.lock");
+
+                FileStream processorLock;
+
+                try
+                {
+                    processorLock = new FileStream(
+                        lockPath,
+                        FileMode.OpenOrCreate,
+                        FileAccess.ReadWrite,
+                        FileShare.None);
+                }
+                catch (IOException exception)
+                {
+                    _logger.LogCritical(
+                        exception,
+                        "Another spool processor appears to be running.");
+
+                    throw;
+                }
+
+                await using (processorLock)
+                {
+                    _logger.LogInformation(
+                        "Spool processor started. Directory: {Directory}",
+                        _spoolDirectory);
+
+                    while (!stoppingToken.IsCancellationRequested)
                     {
-                        string[] segments = Directory.GetFiles(
-                            _spoolDirectory,
-                            "*.segment",
-                            SearchOption.TopDirectoryOnly);
-
-                        Array.Sort(segments, StringComparer.Ordinal);
-
-                        if (segments.Length == 0)
+                        try
                         {
-                            await Task.Delay(IdleDelay, stoppingToken);
-                            continue;
+                            string[] segments = Directory.GetFiles(
+                                _spoolDirectory,
+                                "*.segment",
+                                SearchOption.TopDirectoryOnly);
+
+                            Array.Sort(
+                                segments,
+                                StringComparer.Ordinal);
+
+                            if (segments.Length == 0)
+                            {
+                                if (Volatile.Read(ref _drainRequested) == 1)
+                                {
+                                    _logger.LogInformation(
+                                        "Spool processor queue is empty. Drain completed.");
+
+                                    break;
+                                }
+
+                                await Task.Delay(
+                                    IdleDelay,
+                                    stoppingToken);
+
+                                continue;
+                            }
+
+                            await ProcessSegmentAsync(
+                                segments[0],
+                                stoppingToken);
                         }
+                        catch (OperationCanceledException)
+                            when (stoppingToken.IsCancellationRequested)
+                        {
+                            break;
+                        }
+                        catch (Exception exception)
+                        {
+                            _logger.LogError(
+                                exception,
+                                "Spool processing failed. The segment will be retried.");
 
-                        await ProcessSegmentAsync(
-                            segments[0], stoppingToken);
-                    }
-                    catch (OperationCanceledException)
-                        when (stoppingToken.IsCancellationRequested)
-                    {
-                        break;
-                    }
-                    catch (Exception exception)
-                    {
-                        _logger.LogError(
-                            exception,
-                            "Spool processing failed. The segment will be retried.");
-
-                        await Task.Delay(ErrorDelay, stoppingToken);
+                            try
+                            {
+                                await Task.Delay(
+                                    ErrorDelay,
+                                    stoppingToken);
+                            }
+                            catch (OperationCanceledException)
+                                when (stoppingToken.IsCancellationRequested)
+                            {
+                                break;
+                            }
+                        }
                     }
                 }
-            }
 
-            _logger.LogInformation("Spool processor stopped.");
+                _logger.LogInformation(
+                    "Spool processor stopped.");
+            }
+            catch (OperationCanceledException)
+                when (stoppingToken.IsCancellationRequested)
+            {
+                _logger.LogInformation(
+                    "Spool processor cancelled.");
+            }
+            catch (Exception exception)
+            {
+                _executionFailure = exception;
+                throw;
+            }
+            finally
+            {
+                _executionCompleted.TrySetResult();
+            }
         }
 
         public Task ProcessOneSegmentAsync(
             string segmentPath,
             CancellationToken cancellationToken = default)
         {
-            return ProcessSegmentAsync(segmentPath, cancellationToken);
+            return ProcessSegmentAsync(
+                segmentPath,
+                cancellationToken);
         }
 
         private async Task ProcessSegmentAsync(
@@ -323,4 +413,3 @@ namespace Private_Universalis_v2_Ingestion.Processing
         }
     }
 }
-
