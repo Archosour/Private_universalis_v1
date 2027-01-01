@@ -1,11 +1,11 @@
-﻿
-using Private_Universalis_v2_Ingestion.Configuration;
+﻿using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using System.Net.WebSockets;
 using MongoDB.Bson;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 
 namespace Private_Universalis_v2_Ingestion.WebSocket;
 
@@ -67,8 +67,9 @@ public sealed class WebSocketReceiver
             _metrics.SetConnection(connectionId);
 
             _logger.LogInformation(
-                "Universalis connection established. Connection ID: {ConnectionId}",
-                connectionId);
+                "Universalis connection established. Connection ID: {ConnectionId}. Subscriptions: {SubscriptionCount}.",
+                connectionId,
+                GetChannels().Count());
 
             return socket;
         }
@@ -144,8 +145,15 @@ public sealed class WebSocketReceiver
 
             if (result.MessageType == WebSocketMessageType.Close)
             {
+                _connections.TryGetValue(
+                    socket,
+                    out ConnectionState? state);
+
                 _logger.LogWarning(
-                    "Universalis closed the connection. Status: {Status}",
+                    "Universalis closed the WebSocket connection. " +
+                    "Connection ID: {ConnectionId}. " +
+                    "Close status: {CloseStatus}.",
+                    state?.ConnectionId,
                     socket.CloseStatus);
 
                 return null;
@@ -223,7 +231,13 @@ public sealed class WebSocketReceiver
 
         try
         {
-            _logger.LogInformation("Starting message reception.");
+            _connections.TryGetValue(
+                socket,
+                out ConnectionState? state);
+
+            _logger.LogInformation(
+                "Starting message reception. Connection ID: {ConnectionId}.",
+                state?.ConnectionId);
 
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -237,9 +251,35 @@ public sealed class WebSocketReceiver
         }
         finally
         {
-            if (_connections.TryRemove(socket, out ConnectionState? state))
+            if (_connections.TryRemove(
+                socket,
+                out ConnectionState? state))
             {
+                TimeSpan connectionDuration =
+                    Stopwatch.GetElapsedTime(state.StartedTimestamp);
+
                 _metrics.ClearConnection(state.ConnectionId);
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    _logger.LogInformation(
+                        "WebSocket connection stopped due to application shutdown. " +
+                        "Connection ID: {ConnectionId}. Lifetime: {Duration}. " +
+                        "Messages persisted: {SequenceNumber}.",
+                        state.ConnectionId,
+                        connectionDuration,
+                        state.SequenceNumber);
+                }
+                else
+                {
+                    _logger.LogWarning(
+                        "WebSocket connection ended. " +
+                        "Connection ID: {ConnectionId}. Lifetime: {Duration}. " +
+                        "Messages persisted: {SequenceNumber}.",
+                        state.ConnectionId,
+                        connectionDuration,
+                        state.SequenceNumber);
+                }
             }
 
             socket.Dispose();
@@ -255,10 +295,13 @@ public sealed class WebSocketReceiver
 
         public ulong SequenceNumber { get; set; }
 
+        public long StartedTimestamp { get; }
+
         public ConnectionState(Guid connectionId)
         {
             ConnectionId = connectionId;
             SequenceNumber = 0;
+            StartedTimestamp = Stopwatch.GetTimestamp();
         }
     }
 }

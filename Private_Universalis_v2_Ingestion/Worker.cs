@@ -1,4 +1,3 @@
-
 using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.WebSocket;
 using System.Diagnostics;
@@ -34,58 +33,80 @@ public sealed class Worker : BackgroundService
         CancellationToken stoppingToken)
     {
         TimeSpan retryDelay = InitialRetryDelay;
-        bool hasAttemptedConnection = false;
+        long connectionAttempt = 0;
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            if (hasAttemptedConnection)
+            connectionAttempt++;
+
+            if (connectionAttempt > 1)
             {
                 _metrics.RecordReconnectAttempt();
             }
 
-            hasAttemptedConnection = true;
-
             long connectionStarted = Stopwatch.GetTimestamp();
+
+            _logger.LogInformation(
+                "Starting Universalis WebSocket connection attempt {AttemptNumber}.",
+                connectionAttempt);
 
             try
             {
-                _logger.LogInformation(
-                    "Starting Universalis WebSocket connection.");
-
                 await _receiver.RunConnectionAsync(stoppingToken);
 
                 if (stoppingToken.IsCancellationRequested)
+                {
+                    _logger.LogInformation(
+                        "Connection attempt {AttemptNumber} ended because application shutdown was requested.",
+                        connectionAttempt);
+
                     break;
+                }
 
                 _logger.LogWarning(
-                    "Universalis connection ended normally.");
+                    "Connection attempt {AttemptNumber} ended normally. The connection will be retried.",
+                    connectionAttempt);
             }
             catch (OperationCanceledException)
                 when (stoppingToken.IsCancellationRequested)
             {
+                _logger.LogInformation(
+                    "Connection attempt {AttemptNumber} was cancelled because application shutdown was requested.",
+                    connectionAttempt);
+
                 break;
             }
             catch (Exception exception)
             {
                 _logger.LogError(
                     exception,
-                    "Universalis connection failed.");
+                    "Connection attempt {AttemptNumber} failed: {ErrorMessage}",
+                    connectionAttempt,
+                    exception.Message);
             }
 
             TimeSpan connectionDuration =
                 Stopwatch.GetElapsedTime(connectionStarted);
+
+            _logger.LogInformation(
+                "Connection attempt {AttemptNumber} lasted {Duration}.",
+                connectionAttempt,
+                connectionDuration);
 
             if (connectionDuration >= StableConnectionDuration)
             {
                 retryDelay = InitialRetryDelay;
 
                 _logger.LogInformation(
-                    "Connection was stable for {Duration}. Reconnect delay reset.",
-                    connectionDuration);
+                    "Connection attempt {AttemptNumber} lasted at least {StableDuration}. Reconnect delay reset to {RetryDelay} seconds.",
+                    connectionAttempt,
+                    StableConnectionDuration,
+                    retryDelay.TotalSeconds);
             }
 
             _logger.LogWarning(
-                "Reconnecting to Universalis in {Delay} seconds.",
+                "Reconnect scheduled after connection attempt {AttemptNumber}. Next attempt in {RetryDelay} seconds.",
+                connectionAttempt,
                 retryDelay.TotalSeconds);
 
             try
@@ -95,6 +116,9 @@ public sealed class Worker : BackgroundService
             catch (OperationCanceledException)
                 when (stoppingToken.IsCancellationRequested)
             {
+                _logger.LogInformation(
+                    "Reconnect delay cancelled because application shutdown was requested.");
+
                 break;
             }
 
@@ -106,6 +130,7 @@ public sealed class Worker : BackgroundService
         }
 
         _logger.LogInformation(
-            "Universalis ingestion worker is stopping.");
+            "Universalis ingestion worker stopped after {ConnectionAttempts} connection attempts.",
+            connectionAttempt);
     }
 }

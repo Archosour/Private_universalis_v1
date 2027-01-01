@@ -15,8 +15,31 @@ using Private_Universalis_v2_Ingestion.WebSocket;
 using Private_Universalis_v2_Storage.Configuration;
 using Private_Universalis_v2_Storage.Events;
 using Private_Universalis_v2_Storage.Transformation;
+using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
+
+// Configure persistent application logging.
+string logDirectory = @"D:\Private Universalis\Logs";
+
+builder.Logging.ClearProviders();
+
+builder.Services.AddSerilog((services, loggerConfiguration) =>
+{
+    loggerConfiguration
+        .MinimumLevel.Information()
+        .Enrich.FromLogContext()
+        .WriteTo.Console(
+            outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
+        .WriteTo.File(
+            path: Path.Combine(logDirectory, "ingestion-.log"),
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: 30,
+            shared: true,
+            outputTemplate:
+            "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}");
+});
 
 builder.Services.Configure<IngestionOptions>(
     builder.Configuration.GetSection(IngestionOptions.SectionName));
