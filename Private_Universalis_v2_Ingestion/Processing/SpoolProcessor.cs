@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Contracts.Events;
 using Private_Universalis_v2_Ingestion.Configuration;
+using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Storage.Events;
 using Private_Universalis_v2_Storage.Transformation;
@@ -32,6 +33,7 @@ namespace Private_Universalis_v2_Ingestion.Processing
 
         private int _drainRequested;
         private Exception? _executionFailure;
+        private readonly IngestionMetrics _metrics;
 
         public SpoolProcessor(
             IOptions<IngestionOptions> options,
@@ -39,6 +41,7 @@ namespace Private_Universalis_v2_Ingestion.Processing
             RawEventWriter rawEventWriter,
             ListingEventWriter listingEventWriter,
             SaleEventWriter saleEventWriter,
+            IngestionMetrics metrics,
             ILogger<SpoolProcessor> logger)
         {
             _spoolDirectory = Path.GetFullPath(
@@ -50,6 +53,7 @@ namespace Private_Universalis_v2_Ingestion.Processing
             _saleEventWriter = saleEventWriter;
             _transformer = new MarketEventTransformer();
             _logger = logger;
+            _metrics = metrics;
         }
 
         public async Task<bool> DrainAsync(
@@ -319,6 +323,12 @@ namespace Private_Universalis_v2_Ingestion.Processing
                     checkpointPath,
                     newCheckpoint,
                     cancellationToken);
+
+                // 6. Update processing metrics only after successful checkpoint.
+                _metrics.RecordProcessed(
+                    batch.Count,
+                    listings.Count,
+                    sales.Count);
 
                 listingRecordsInserted += listings.Count;
                 saleRecordsInserted += sales.Count;

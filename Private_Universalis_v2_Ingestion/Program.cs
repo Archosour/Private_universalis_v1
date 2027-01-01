@@ -311,6 +311,7 @@ if (args.Contains("--test-uncertain-insert",
             "Simulated crash: checkpoint remains at zero.");
 
         // Restart the processor. It must retry the exact same batch.
+        var metrics = new IngestionMetrics();
         var processor = new SpoolProcessor(
             Microsoft.Extensions.Options.Options.Create(
                 new IngestionOptions
@@ -321,6 +322,7 @@ if (args.Contains("--test-uncertain-insert",
             writer,
             host.Services.GetRequiredService<ListingEventWriter>(),
             host.Services.GetRequiredService<SaleEventWriter>(),
+            metrics,
             host.Services.GetRequiredService<
                 Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
 
@@ -446,6 +448,7 @@ if (args.Contains("--test-checkpoint-resume",
             "Checkpoint saved at record 1.");
 
         // Restart the processor.
+        var metrics = new IngestionMetrics();
         var processor = new SpoolProcessor(
             Microsoft.Extensions.Options.Options.Create(
                 new IngestionOptions
@@ -456,6 +459,7 @@ if (args.Contains("--test-checkpoint-resume",
             writer,
             host.Services.GetRequiredService<ListingEventWriter>(),
             host.Services.GetRequiredService<SaleEventWriter>(),
+            metrics,
             host.Services.GetRequiredService<
                 Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
 
@@ -1053,6 +1057,7 @@ if (args.Contains("--test-structured-uncertain-insert",
             "Simulated crash: checkpoint was not saved.");
 
         // Simulate restart: the processor must replay the segment.
+        var metrics = new IngestionMetrics();
         var processor = new SpoolProcessor(
             Microsoft.Extensions.Options.Options.Create(
                 new IngestionOptions
@@ -1063,6 +1068,7 @@ if (args.Contains("--test-structured-uncertain-insert",
             rawWriter,
             listingWriter,
             saleWriter,
+            metrics,
             host.Services.GetRequiredService<
                 Microsoft.Extensions.Logging.ILogger<SpoolProcessor>>());
 

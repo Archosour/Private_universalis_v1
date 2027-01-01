@@ -1,4 +1,5 @@
-﻿namespace Private_Universalis_v2_Ingestion.Monitoring;
+﻿
+namespace Private_Universalis_v2_Ingestion.Monitoring;
 
 public sealed class IngestionMonitor : BackgroundService
 {
@@ -41,7 +42,6 @@ public sealed class IngestionMonitor : BackgroundService
         _logger.LogInformation("Ingestion monitoring stopped.");
     }
 
-
     private void ReportStatus()
     {
         IngestionMetricsSnapshot snapshot = _metrics.GetSnapshot();
@@ -52,19 +52,30 @@ public sealed class IngestionMonitor : BackgroundService
             ? $"{DateTime.UtcNow - snapshot.LastMessageUtc.Value:g} ago"
             : "No messages received yet";
 
+        string lastProcessed = snapshot.LastProcessedUtc.HasValue
+            ? $"{DateTime.UtcNow - snapshot.LastProcessedUtc.Value:g} ago"
+            : "No messages processed yet";
+
         _logger.LogInformation(
             """
-        ========== INGESTION STATUS ==========
-        Report timestamp:       {ReportTimestamp}
-        Connection ID:          {ConnectionId}
-        Connection state:       {ConnectionState}
-        Messages persisted:     {MessagesPersisted:N0}
-        Total bytes persisted:  {BytesPersisted:N2} MB
-        Average message size:   {AverageMessageSize:N2} bytes
-        Last message received:  {LastMessage}
-        Reconnect attempts:     {ReconnectAttempts:N0}
-        ======================================
-        """,
+            ========== INGESTION STATUS ==========
+            Report timestamp:       {ReportTimestamp}
+            Connection ID:          {ConnectionId}
+            Connection state:       {ConnectionState}
+
+            Messages persisted:     {MessagesPersisted:N0}
+            Total bytes persisted:  {BytesPersisted:N2} MB
+            Average message size:   {AverageMessageSize:N2} bytes
+            Last message received:  {LastMessage}
+
+            Raw messages processed: {RawMessagesProcessed:N0}
+            Listing records:        {ListingRecordsProcessed:N0}
+            Sale records:           {SaleRecordsProcessed:N0}
+            Last processing:        {LastProcessed}
+
+            Reconnect attempts:     {ReconnectAttempts:N0}
+            ======================================
+            """,
             reportTime.ToString("yyyy-MM-dd HH:mm:ss"),
             snapshot.ConnectionId?.ToString() ?? "None",
             snapshot.IsConnected ? "Connected" : "Disconnected",
@@ -72,8 +83,10 @@ public sealed class IngestionMonitor : BackgroundService
             snapshot.BytesPersisted / 1024d / 1024d,
             snapshot.AverageMessageSize,
             lastMessage,
+            snapshot.RawMessagesProcessed,
+            snapshot.ListingRecordsProcessed,
+            snapshot.SaleRecordsProcessed,
+            lastProcessed,
             snapshot.ReconnectAttempts);
     }
-
 }
-
