@@ -18,6 +18,9 @@ using Private_Universalis_v2_Storage.Transformation;
 
 var builder = Host.CreateApplicationBuilder(args);
 
+builder.Services.Configure<IngestionOptions>(
+    builder.Configuration.GetSection(IngestionOptions.SectionName));
+
 // ------------------------------------------------------------
 // Configuration
 // ------------------------------------------------------------
