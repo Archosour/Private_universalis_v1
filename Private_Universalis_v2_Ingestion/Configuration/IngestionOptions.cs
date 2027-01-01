@@ -1,16 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿namespace Private_Universalis_v2_Ingestion.Configuration;
 
-namespace Private_Universalis_v2_Ingestion.Configuration
+public sealed class IngestionOptions
 {
-    public sealed class IngestionOptions
-    {
-        public const string SectionName = "Ingestion";
+    public const string SectionName = "Ingestion";
 
-        public string SpoolDirectory { get; set; }
-            = @"D:\Private Universalis\Spool";
+    public string SpoolDirectory { get; set; }
+        = @"D:\Private Universalis\Spool";
 
-        public int MaxSegmentSizeMB { get; set; } = 256;
-    }
+    public int MaxSegmentSizeMB { get; set; } = 256;
+
+    public int DiskWarningThresholdGB { get; set; } = 20;
+
+    public int DiskCriticalThresholdGB { get; set; } = 10;
+
+    public int DiskCheckIntervalSeconds { get; set; } = 30;
 }

@@ -66,6 +66,7 @@ builder.Services.AddSingleton<IngestionMetrics>();
 // Register the monitor first.
 // Hosted services are stopped in reverse registration order.
 builder.Services.AddHostedService<IngestionMonitor>();
+builder.Services.AddHostedService<DiskSpaceMonitor>();
 
 // ------------------------------------------------------------
 // ClickHouse
