@@ -314,9 +314,8 @@ namespace Private_Universalis_v2_Ingestion.Processing
                         // 1. Preserve original messages in raw_events.
                         currentStage = "Raw event insertion";
 
-                        long inserted =
-                            await _rawEventWriter.InsertBatchAsync(batch);
-
+                        long inserted = await _rawEventWriter.InsertBatchAsync(batch);
+                        _metrics.RecordClickHouseWrite();
                         recordsInserted += inserted;
 
                         // 2. Transform original BSON messages.
@@ -342,16 +341,14 @@ namespace Private_Universalis_v2_Ingestion.Processing
                         // 3. Insert structured listing events.
                         currentStage = "Listing event insertion";
 
-                        await _listingEventWriter.InsertBatchAsync(
-                            listings,
-                            cancellationToken);
+                        await _listingEventWriter.InsertBatchAsync(listings, cancellationToken);
+                        _metrics.RecordClickHouseWrite();
 
                         // 4. Insert structured sale events.
                         currentStage = "Sale event insertion";
 
-                        await _saleEventWriter.InsertBatchAsync(
-                            sales,
-                            cancellationToken);
+                        await _saleEventWriter.InsertBatchAsync(sales, cancellationToken);
+                        _metrics.RecordClickHouseWrite();
 
                         // 5. Save checkpoint only after all inserts succeed.
                         currentStage = "Checkpoint saving";

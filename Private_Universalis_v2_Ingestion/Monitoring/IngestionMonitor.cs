@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿
+using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Ingestion.Configuration;
 
 namespace Private_Universalis_v2_Ingestion.Monitoring;
@@ -52,14 +53,76 @@ public sealed class IngestionMonitor : BackgroundService
         IngestionMetricsSnapshot snapshot = _metrics.GetSnapshot();
 
         DateTime reportTime = DateTime.Now;
+        DateTime utcNow = DateTime.UtcNow;
 
         string lastMessage = snapshot.LastMessageUtc.HasValue
-            ? $"{DateTime.UtcNow - snapshot.LastMessageUtc.Value:g} ago"
+            ? $"{utcNow - snapshot.LastMessageUtc.Value:g} ago"
             : "No messages received yet";
 
         string lastProcessed = snapshot.LastProcessedUtc.HasValue
-            ? $"{DateTime.UtcNow - snapshot.LastProcessedUtc.Value:g} ago"
+            ? $"{utcNow - snapshot.LastProcessedUtc.Value:g} ago"
             : "No messages processed yet";
+
+        string lastClickHouseWrite = snapshot.LastClickHouseWriteUtc.HasValue
+            ? $"{snapshot.LastClickHouseWriteUtc.Value:yyyy-MM-dd HH:mm:ss} UTC"
+            : "No successful ClickHouse writes yet";
+
+        string lastClickHouseWriteAge = snapshot.LastClickHouseWriteUtc.HasValue
+            ? $"{utcNow - snapshot.LastClickHouseWriteUtc.Value:g} ago"
+            : "Unknown";
+
+        // Inspect pending spool segments.
+        int pendingSegmentCount = 0;
+        long pendingSpoolBytes = 0;
+        DateTime? oldestPendingSegmentUtc = null;
+        string spoolBacklogStatus = "Available";
+
+        try
+        {
+            if (Directory.Exists(_options.SpoolDirectory))
+            {
+                foreach (string filePath in Directory.EnumerateFiles(
+                    _options.SpoolDirectory,
+                    "*.segment",
+                    SearchOption.TopDirectoryOnly))
+                {
+                    var fileInfo = new FileInfo(filePath);
+
+                    pendingSegmentCount++;
+                    pendingSpoolBytes += fileInfo.Length;
+
+                    DateTime lastWriteUtc = fileInfo.LastWriteTimeUtc;
+
+                    if (!oldestPendingSegmentUtc.HasValue ||
+                        lastWriteUtc < oldestPendingSegmentUtc.Value)
+                    {
+                        oldestPendingSegmentUtc = lastWriteUtc;
+                    }
+                }
+            }
+            else
+            {
+                spoolBacklogStatus = "Spool directory not found";
+            }
+        }
+        catch (Exception ex)
+        {
+            spoolBacklogStatus = "Unavailable";
+
+            _logger.LogError(
+                ex,
+                "Failed to inspect pending spool segments in {SpoolDirectory}.",
+                _options.SpoolDirectory);
+        }
+
+        string oldestPendingSegment = oldestPendingSegmentUtc.HasValue
+            ? $"{utcNow - oldestPendingSegmentUtc.Value:g} ago"
+            : "None";
+
+        string oldestPendingSegmentTimestamp =
+            oldestPendingSegmentUtc.HasValue
+                ? $"{oldestPendingSegmentUtc.Value:yyyy-MM-dd HH:mm:ss} UTC"
+                : "None";
 
         string diskStatus;
 
@@ -158,8 +221,38 @@ public sealed class IngestionMonitor : BackgroundService
             lastProcessed);
 
         _logger.LogInformation(
+            "Last ClickHouse write:  {LastClickHouseWrite}",
+            lastClickHouseWrite);
+
+        _logger.LogInformation(
+            "ClickHouse write age:   {LastClickHouseWriteAge}",
+            lastClickHouseWriteAge);
+
+        _logger.LogInformation(
             "Reconnect attempts:     {ReconnectAttempts:N0}",
             snapshot.ReconnectAttempts);
+
+        _logger.LogInformation("---------- SPOOL BACKLOG ----------");
+
+        _logger.LogInformation(
+            "Backlog status:         {BacklogStatus}",
+            spoolBacklogStatus);
+
+        _logger.LogInformation(
+            "Pending segments:       {PendingSegmentCount:N0}",
+            pendingSegmentCount);
+
+        _logger.LogInformation(
+            "Pending spool size:     {PendingSpoolSize:N2} MB",
+            pendingSpoolBytes / 1024d / 1024d);
+
+        _logger.LogInformation(
+            "Oldest pending segment: {OldestPendingSegment}",
+            oldestPendingSegment);
+
+        _logger.LogInformation(
+            "Oldest segment created: {OldestPendingSegmentTimestamp}",
+            oldestPendingSegmentTimestamp);
 
         _logger.LogInformation("---------- SPOOL DISK SPACE ----------");
 

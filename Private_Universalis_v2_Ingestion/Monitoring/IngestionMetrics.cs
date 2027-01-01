@@ -1,5 +1,4 @@
-﻿
-namespace Private_Universalis_v2_Ingestion.Monitoring
+﻿namespace Private_Universalis_v2_Ingestion.Monitoring
 {
     public sealed class IngestionMetrics
     {
@@ -14,6 +13,8 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
         private long _listingRecordsProcessed;
         private long _saleRecordsProcessed;
         private long _lastProcessedUtcTicks;
+
+        private long _lastClickHouseWriteUtcTicks;
 
         private Guid? _connectionId;
         private bool _isConnected;
@@ -31,7 +32,6 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
         {
             lock (_connectionLock)
             {
-                // Don't clear a newer connection if an older one closes.
                 if (_connectionId != connectionId)
                     return;
 
@@ -53,6 +53,13 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
         public void RecordReconnectAttempt()
         {
             Interlocked.Increment(ref _reconnectAttempts);
+        }
+
+        public void RecordClickHouseWrite()
+        {
+            Interlocked.Exchange(
+                ref _lastClickHouseWriteUtcTicks,
+                DateTime.UtcNow.Ticks);
         }
 
         public void RecordProcessed(
@@ -105,6 +112,9 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
             long lastProcessedTicks =
                 Interlocked.Read(ref _lastProcessedUtcTicks);
 
+            long lastClickHouseWriteTicks =
+                Interlocked.Read(ref _lastClickHouseWriteUtcTicks);
+
             DateTime? lastMessageUtc = lastTicks == 0
                 ? null
                 : new DateTime(lastTicks, DateTimeKind.Utc);
@@ -112,6 +122,13 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
             DateTime? lastProcessedUtc = lastProcessedTicks == 0
                 ? null
                 : new DateTime(lastProcessedTicks, DateTimeKind.Utc);
+
+            DateTime? lastClickHouseWriteUtc =
+                lastClickHouseWriteTicks == 0
+                    ? null
+                    : new DateTime(
+                        lastClickHouseWriteTicks,
+                        DateTimeKind.Utc);
 
             return new IngestionMetricsSnapshot(
                 connectionId,
@@ -124,7 +141,8 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
                 rawProcessed,
                 listingsProcessed,
                 salesProcessed,
-                lastProcessedUtc);
+                lastProcessedUtc,
+                lastClickHouseWriteUtc);
         }
     }
 
@@ -139,5 +157,6 @@ namespace Private_Universalis_v2_Ingestion.Monitoring
         long RawMessagesProcessed,
         long ListingRecordsProcessed,
         long SaleRecordsProcessed,
-        DateTime? LastProcessedUtc);
+        DateTime? LastProcessedUtc,
+        DateTime? LastClickHouseWriteUtc);
 }
