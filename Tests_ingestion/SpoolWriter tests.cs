@@ -1,4 +1,7 @@
-﻿using MongoDB.Bson;
+﻿using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using MongoDB.Bson;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Spooling;
 
@@ -327,7 +330,8 @@ namespace Tests_ingestion
                         await stream.WriteAsync(new byte[] { 1, 2, 3, 4, 5 });
                     }
 
-                    var recovery = new SpoolRecovery();
+                    var recovery = new SpoolRecovery(
+                        NullLogger<SpoolRecovery>.Instance);
 
                     IReadOnlyList<SpoolRecoveryResult> results =
                         await recovery.RecoverDirectoryAsync(directory);
@@ -401,7 +405,8 @@ namespace Tests_ingestion
                         stream.WriteByte((byte)(original ^ 0xFF));
                     }
 
-                    var recovery = new SpoolRecovery();
+                    var recovery = new SpoolRecovery(
+                        NullLogger<SpoolRecovery>.Instance);
 
                     await Assert.ThrowsAsync<InvalidDataException>(
                         async () => await recovery.RecoverDirectoryAsync(directory));

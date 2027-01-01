@@ -1,5 +1,4 @@
-﻿
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Ingestion.Configuration;
 
 namespace Private_Universalis_v2_Ingestion.Monitoring;
@@ -109,45 +108,73 @@ public sealed class IngestionMonitor : BackgroundService
             _logger.LogError(ex, "Failed to read spool disk status.");
         }
 
+        // Every row is a separate log event so Serilog
+        // applies its output template to every line.
+
+        _logger.LogInformation("========== INGESTION STATUS ==========");
+
         _logger.LogInformation(
-            """
-            ========== INGESTION STATUS ==========
-            Report timestamp:       {ReportTimestamp}
-            Connection ID:          {ConnectionId}
-            Connection state:       {ConnectionState}
+            "Report timestamp:       {ReportTimestamp}",
+            reportTime.ToString("yyyy-MM-dd HH:mm:ss"));
 
-            Messages persisted:     {MessagesPersisted:N0}
-            Total bytes persisted:  {BytesPersisted:N2} MB
-            Average message size:   {AverageMessageSize:N2} bytes
-            Last message received:  {LastMessage}
+        _logger.LogInformation(
+            "Connection ID:          {ConnectionId}",
+            snapshot.ConnectionId?.ToString() ?? "None");
 
-            Raw messages processed: {RawMessagesProcessed:N0}
-            Listing records:        {ListingRecordsProcessed:N0}
-            Sale records:           {SaleRecordsProcessed:N0}
-            Last processing:        {LastProcessed}
+        _logger.LogInformation(
+            "Connection state:       {ConnectionState}",
+            snapshot.IsConnected ? "Connected" : "Disconnected");
 
-            Reconnect attempts:     {ReconnectAttempts:N0}
+        _logger.LogInformation(
+            "Messages persisted:     {MessagesPersisted:N0}",
+            snapshot.MessagesPersisted);
 
-            SPOOL DISK SPACE
-            {DiskStatus}
-            Warning threshold:      {WarningThreshold} GB
-            Critical threshold:     {CriticalThreshold} GB
-            ======================================
-            """,
-            reportTime.ToString("yyyy-MM-dd HH:mm:ss"),
-            snapshot.ConnectionId?.ToString() ?? "None",
-            snapshot.IsConnected ? "Connected" : "Disconnected",
-            snapshot.MessagesPersisted,
-            snapshot.BytesPersisted / 1024d / 1024d,
-            snapshot.AverageMessageSize,
-            lastMessage,
-            snapshot.RawMessagesProcessed,
-            snapshot.ListingRecordsProcessed,
-            snapshot.SaleRecordsProcessed,
-            lastProcessed,
-            snapshot.ReconnectAttempts,
-            diskStatus,
-            _options.DiskWarningThresholdGB,
+        _logger.LogInformation(
+            "Total bytes persisted:  {BytesPersisted:N2} MB",
+            snapshot.BytesPersisted / 1024d / 1024d);
+
+        _logger.LogInformation(
+            "Average message size:   {AverageMessageSize:N2} bytes",
+            snapshot.AverageMessageSize);
+
+        _logger.LogInformation(
+            "Last message received:  {LastMessage}",
+            lastMessage);
+
+        _logger.LogInformation(
+            "Raw messages processed: {RawMessagesProcessed:N0}",
+            snapshot.RawMessagesProcessed);
+
+        _logger.LogInformation(
+            "Listing records:        {ListingRecordsProcessed:N0}",
+            snapshot.ListingRecordsProcessed);
+
+        _logger.LogInformation(
+            "Sale records:           {SaleRecordsProcessed:N0}",
+            snapshot.SaleRecordsProcessed);
+
+        _logger.LogInformation(
+            "Last processing:        {LastProcessed}",
+            lastProcessed);
+
+        _logger.LogInformation(
+            "Reconnect attempts:     {ReconnectAttempts:N0}",
+            snapshot.ReconnectAttempts);
+
+        _logger.LogInformation("---------- SPOOL DISK SPACE ----------");
+
+        _logger.LogInformation(
+            "Disk status:            {DiskStatus}",
+            diskStatus);
+
+        _logger.LogInformation(
+            "Warning threshold:      {WarningThreshold} GB",
+            _options.DiskWarningThresholdGB);
+
+        _logger.LogInformation(
+            "Critical threshold:     {CriticalThreshold} GB",
             _options.DiskCriticalThresholdGB);
+
+        _logger.LogInformation("======================================");
     }
 }

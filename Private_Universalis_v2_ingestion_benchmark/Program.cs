@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Bson;
 using Private_Universalis_v2_Ingestion.Models;
 using Private_Universalis_v2_Ingestion.Spooling;
@@ -296,7 +296,8 @@ static async Task RunIncompleteTailTestAsync(
         stagedRecord,
         partialRecordLength);
 
-    var recovery = new SpoolRecovery();
+    var recovery = new SpoolRecovery(
+        NullLogger<SpoolRecovery>.Instance);
 
     IReadOnlyList<SpoolRecoveryResult> results =
         await recovery.RecoverDirectoryAsync(directory);
@@ -368,7 +369,8 @@ static async Task RunCorruptedPayloadTestAsync(string directory)
         stagedRecord,
         stagedRecord.Length);
 
-    var recovery = new SpoolRecovery();
+    var recovery = new SpoolRecovery(
+        NullLogger<SpoolRecovery>.Instance);
 
     bool rejected = false;
 

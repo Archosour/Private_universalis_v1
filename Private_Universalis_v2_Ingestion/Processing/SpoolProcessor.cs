@@ -1,11 +1,11 @@
-﻿
-using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Options;
 using Private_Universalis_v2_Contracts.Events;
 using Private_Universalis_v2_Ingestion.Configuration;
 using Private_Universalis_v2_Ingestion.Monitoring;
 using Private_Universalis_v2_Ingestion.Spooling;
 using Private_Universalis_v2_Storage.Events;
 using Private_Universalis_v2_Storage.Transformation;
+using System.Diagnostics;
 
 namespace Private_Universalis_v2_Ingestion.Processing
 {
@@ -27,13 +27,13 @@ namespace Private_Universalis_v2_Ingestion.Processing
         private readonly SaleEventWriter _saleEventWriter;
         private readonly MarketEventTransformer _transformer;
         private readonly ILogger<SpoolProcessor> _logger;
+        private readonly IngestionMetrics _metrics;
 
         private readonly TaskCompletionSource _executionCompleted =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         private int _drainRequested;
         private Exception? _executionFailure;
-        private readonly IngestionMetrics _metrics;
 
         public SpoolProcessor(
             IOptions<IngestionOptions> options,
@@ -102,7 +102,8 @@ namespace Private_Universalis_v2_Ingestion.Processing
                 Directory.CreateDirectory(_spoolDirectory);
 
                 string lockPath = Path.Combine(
-                    _spoolDirectory, ".processor.lock");
+                    _spoolDirectory,
+                    ".processor.lock");
 
                 FileStream processorLock;
 
@@ -159,6 +160,10 @@ namespace Private_Universalis_v2_Ingestion.Processing
                                 continue;
                             }
 
+                            _logger.LogDebug(
+                                "Spool processor found {PendingSegments} pending segments.",
+                                segments.Length);
+
                             await ProcessSegmentAsync(
                                 segments[0],
                                 stoppingToken);
@@ -172,7 +177,8 @@ namespace Private_Universalis_v2_Ingestion.Processing
                         {
                             _logger.LogError(
                                 exception,
-                                "Spool processing failed. The segment will be retried.");
+                                "Spool processing failed. The segment will be retried after {RetryDelay} seconds.",
+                                ErrorDelay.TotalSeconds);
 
                             try
                             {
@@ -222,204 +228,298 @@ namespace Private_Universalis_v2_Ingestion.Processing
             string segmentPath,
             CancellationToken cancellationToken)
         {
-            var fileInfo = new FileInfo(segmentPath);
+            var segmentStopwatch = Stopwatch.StartNew();
 
-            if (!fileInfo.Exists)
-                throw new FileNotFoundException(
-                    "Spool segment was not found.", segmentPath);
+            string segmentName = Path.GetFileName(segmentPath);
 
-            string checkpointPath = segmentPath + ".checkpoint";
+            string currentStage = "Initialisation";
 
-            SpoolCheckpoint? checkpoint =
-                await SpoolCheckpoint.LoadAsync(
-                    checkpointPath, cancellationToken);
-
-            if (checkpoint != null)
+            try
             {
-                if (!string.Equals(
-                    checkpoint.SegmentFileName,
-                    Path.GetFileName(segmentPath),
-                    StringComparison.Ordinal))
+                var fileInfo = new FileInfo(segmentPath);
+
+                if (!fileInfo.Exists)
                 {
-                    throw new InvalidDataException(
-                        "Checkpoint belongs to a different segment.");
+                    throw new FileNotFoundException(
+                        "Spool segment was not found.",
+                        segmentPath);
                 }
 
-                if (checkpoint.SegmentLength != fileInfo.Length)
+                string checkpointPath = segmentPath + ".checkpoint";
+
+                currentStage = "Checkpoint loading";
+
+                SpoolCheckpoint? checkpoint =
+                    await SpoolCheckpoint.LoadAsync(
+                        checkpointPath,
+                        cancellationToken);
+
+                if (checkpoint != null)
+                {
+                    if (!string.Equals(
+                        checkpoint.SegmentFileName,
+                        segmentName,
+                        StringComparison.Ordinal))
+                    {
+                        throw new InvalidDataException(
+                            "Checkpoint belongs to a different segment.");
+                    }
+
+                    if (checkpoint.SegmentLength != fileInfo.Length)
+                    {
+                        throw new InvalidDataException(
+                            "Spool segment length changed after checkpoint creation.");
+                    }
+                }
+
+                long checkpointRecordCount =
+                    checkpoint?.RecordsProcessed ?? 0;
+
+                Guid expectedLastEventId =
+                    checkpoint?.LastEventId ?? Guid.Empty;
+
+                long recordsRead = 0;
+                long recordsInserted = 0;
+
+                long listingRecordsInserted = 0;
+                long saleRecordsInserted = 0;
+
+                var batch = new List<RawEvent>(
+                    MaximumBatchRecords);
+
+                int batchPayloadBytes = 0;
+
+                _logger.LogInformation(
+                    "Processing segment {Segment}. " +
+                    "Size: {SegmentSizeMB:N2} MB. " +
+                    "Resuming at record {RecordCount}.",
+                    segmentName,
+                    fileInfo.Length / 1024d / 1024d,
+                    checkpointRecordCount);
+
+                async Task FlushBatchAsync()
+                {
+                    if (batch.Count == 0)
+                        return;
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    var batchStopwatch = Stopwatch.StartNew();
+
+                    int batchRecordCount = batch.Count;
+                    int payloadBytes = batchPayloadBytes;
+
+                    try
+                    {
+                        // 1. Preserve original messages in raw_events.
+                        currentStage = "Raw event insertion";
+
+                        long inserted =
+                            await _rawEventWriter.InsertBatchAsync(batch);
+
+                        recordsInserted += inserted;
+
+                        // 2. Transform original BSON messages.
+                        currentStage = "Market event transformation";
+
+                        var listings =
+                            new List<TransformedListingEvent>();
+
+                        var sales =
+                            new List<TransformedSaleEvent>();
+
+                        foreach (var rawEvent in batch)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+
+                            var transformed =
+                                _transformer.Transform(rawEvent);
+
+                            listings.AddRange(transformed.Listings);
+                            sales.AddRange(transformed.Sales);
+                        }
+
+                        // 3. Insert structured listing events.
+                        currentStage = "Listing event insertion";
+
+                        await _listingEventWriter.InsertBatchAsync(
+                            listings,
+                            cancellationToken);
+
+                        // 4. Insert structured sale events.
+                        currentStage = "Sale event insertion";
+
+                        await _saleEventWriter.InsertBatchAsync(
+                            sales,
+                            cancellationToken);
+
+                        // 5. Save checkpoint only after all inserts succeed.
+                        currentStage = "Checkpoint saving";
+
+                        Guid batchLastEventId = batch[^1].EventId;
+
+                        var newCheckpoint = new SpoolCheckpoint
+                        {
+                            SegmentFileName = segmentName,
+                            SegmentLength = fileInfo.Length,
+                            RecordsProcessed = recordsRead,
+                            LastEventId = batchLastEventId
+                        };
+
+                        await SpoolCheckpoint.SaveAsync(
+                            checkpointPath,
+                            newCheckpoint,
+                            cancellationToken);
+
+                        // 6. Update metrics only after successful checkpoint.
+                        _metrics.RecordProcessed(
+                            batch.Count,
+                            listings.Count,
+                            sales.Count);
+
+                        listingRecordsInserted += listings.Count;
+                        saleRecordsInserted += sales.Count;
+
+                        batchStopwatch.Stop();
+
+                        _logger.LogInformation(
+                            "Segment {Segment}: batch completed. " +
+                            "Raw messages: {RawCount}, listings: {ListingCount}, " +
+                            "sales: {SaleCount}, payload: {PayloadMB:N2} MB, " +
+                            "checkpoint: {Checkpoint}, duration: {Duration}.",
+                            segmentName,
+                            batchRecordCount,
+                            listings.Count,
+                            sales.Count,
+                            payloadBytes / 1024d / 1024d,
+                            recordsRead,
+                            batchStopwatch.Elapsed);
+
+                        batch.Clear();
+                        batchPayloadBytes = 0;
+                    }
+                    catch (Exception exception)
+                    {
+                        batchStopwatch.Stop();
+
+                        _logger.LogError(
+                            exception,
+                            "Segment {Segment}: batch failed during stage {Stage}. " +
+                            "Batch records: {BatchRecords}, payload: {PayloadMB:N2} MB, " +
+                            "duration: {Duration}.",
+                            segmentName,
+                            currentStage,
+                            batchRecordCount,
+                            payloadBytes / 1024d / 1024d,
+                            batchStopwatch.Elapsed);
+
+                        throw;
+                    }
+                }
+
+                currentStage = "Spool segment reading";
+
+                await foreach (var spoolRecord in _reader.ReadFileAsync(
+                    segmentPath,
+                    cancellationToken: cancellationToken))
+                {
+                    recordsRead++;
+
+                    if (recordsRead <= checkpointRecordCount)
+                    {
+                        if (recordsRead == checkpointRecordCount)
+                        {
+                            if (spoolRecord.EventId != expectedLastEventId)
+                            {
+                                throw new InvalidDataException(
+                                    "Last event ID does not match the checkpoint.");
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    var rawEvent = new RawEvent
+                    {
+                        EventId = spoolRecord.EventId,
+                        ConnectionId = spoolRecord.ConnectionId,
+                        SequenceNumber = spoolRecord.SequenceNumber,
+                        ReceivedAtUtc = spoolRecord.ReceivedAtUtc,
+                        PayloadSize = checked((uint)spoolRecord.Payload.Length),
+                        Payload = spoolRecord.Payload
+                    };
+
+                    batch.Add(rawEvent);
+                    batchPayloadBytes += spoolRecord.Payload.Length;
+
+                    if (batch.Count >= MaximumBatchRecords ||
+                        batchPayloadBytes >= MaximumBatchPayloadBytes)
+                    {
+                        await FlushBatchAsync();
+
+                        currentStage = "Spool segment reading";
+                    }
+                }
+
+                await FlushBatchAsync();
+
+                if (recordsRead < checkpointRecordCount)
                 {
                     throw new InvalidDataException(
-                        "Spool segment length changed after checkpoint creation.");
+                        "Checkpoint points beyond the end of the spool segment.");
                 }
-            }
-
-            long checkpointRecordCount =
-                checkpoint?.RecordsProcessed ?? 0;
-
-            Guid expectedLastEventId =
-                checkpoint?.LastEventId ?? Guid.Empty;
-
-            long recordsRead = 0;
-            long recordsInserted = 0;
-
-            long listingRecordsInserted = 0;
-            long saleRecordsInserted = 0;
-
-            var batch = new List<RawEvent>(
-                MaximumBatchRecords);
-
-            int batchPayloadBytes = 0;
-
-            _logger.LogInformation(
-                "Processing segment {Segment}. Resuming at record {RecordCount}.",
-                Path.GetFileName(segmentPath),
-                checkpointRecordCount);
-
-            async Task FlushBatchAsync()
-            {
-                if (batch.Count == 0)
-                    return;
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // 1. Preserve the original messages in raw_events.
-                long inserted = await _rawEventWriter.InsertBatchAsync(batch);
+                // 7. Archive the completed segment.
+                currentStage = "Segment archival";
 
-                recordsInserted += inserted;
+                string processedDirectory = Path.Combine(
+                    _spoolDirectory,
+                    "Processed");
 
-                // 2. Transform the original BSON messages.
-                var listings = new List<TransformedListingEvent>();
-                var sales = new List<TransformedSaleEvent>();
+                Directory.CreateDirectory(processedDirectory);
 
-                foreach (var rawEvent in batch)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
+                string destinationPath = Path.Combine(
+                    processedDirectory,
+                    segmentName);
 
-                    var transformed = _transformer.Transform(rawEvent);
+                File.Move(
+                    segmentPath,
+                    destinationPath);
 
-                    listings.AddRange(transformed.Listings);
-                    sales.AddRange(transformed.Sales);
-                }
+                if (File.Exists(checkpointPath))
+                    File.Delete(checkpointPath);
 
-                // 3. Insert structured listing events.
-                await _listingEventWriter.InsertBatchAsync(
-                    listings, cancellationToken);
-
-                // 4. Insert structured sale events.
-                await _saleEventWriter.InsertBatchAsync(
-                    sales, cancellationToken);
-
-                // 5. Only now is the batch fully processed.
-                Guid batchLastEventId = batch[^1].EventId;
-
-                var newCheckpoint = new SpoolCheckpoint
-                {
-                    SegmentFileName = Path.GetFileName(segmentPath),
-                    SegmentLength = fileInfo.Length,
-                    RecordsProcessed = recordsRead,
-                    LastEventId = batchLastEventId
-                };
-
-                await SpoolCheckpoint.SaveAsync(
-                    checkpointPath,
-                    newCheckpoint,
-                    cancellationToken);
-
-                // 6. Update processing metrics only after successful checkpoint.
-                _metrics.RecordProcessed(
-                    batch.Count,
-                    listings.Count,
-                    sales.Count);
-
-                listingRecordsInserted += listings.Count;
-                saleRecordsInserted += sales.Count;
+                segmentStopwatch.Stop();
 
                 _logger.LogInformation(
-                    "Segment {Segment}: batch completed. " +
-                    "Raw messages: {RawCount}, listings: {ListingCount}, " +
-                    "sales: {SaleCount}, checkpoint: {Checkpoint}.",
-                    Path.GetFileName(segmentPath),
-                    batch.Count,
-                    listings.Count,
-                    sales.Count,
-                    recordsRead);
-
-                batch.Clear();
-                batchPayloadBytes = 0;
+                    "Completed segment {Segment}. " +
+                    "Raw messages read: {RawCount}, raw records inserted: {RawInserted}, " +
+                    "listing records: {ListingCount}, sale records: {SaleCount}, " +
+                    "size: {SegmentSizeMB:N2} MB, duration: {Duration}.",
+                    segmentName,
+                    recordsRead,
+                    recordsInserted,
+                    listingRecordsInserted,
+                    saleRecordsInserted,
+                    fileInfo.Length / 1024d / 1024d,
+                    segmentStopwatch.Elapsed);
             }
-
-            await foreach (var spoolRecord in _reader.ReadFileAsync(
-                segmentPath,
-                cancellationToken: cancellationToken))
+            catch (Exception exception)
             {
-                recordsRead++;
+                segmentStopwatch.Stop();
 
-                if (recordsRead <= checkpointRecordCount)
-                {
-                    if (recordsRead == checkpointRecordCount)
-                    {
-                        if (spoolRecord.EventId != expectedLastEventId)
-                        {
-                            throw new InvalidDataException(
-                                "Last event ID does not match the checkpoint.");
-                        }
-                    }
+                _logger.LogError(
+                    exception,
+                    "Segment {Segment} failed during stage {Stage}. " +
+                    "Elapsed time: {Duration}. The segment will remain available for retry.",
+                    segmentName,
+                    currentStage,
+                    segmentStopwatch.Elapsed);
 
-                    continue;
-                }
-
-                var rawEvent = new RawEvent
-                {
-                    EventId = spoolRecord.EventId,
-                    ConnectionId = spoolRecord.ConnectionId,
-                    SequenceNumber = spoolRecord.SequenceNumber,
-                    ReceivedAtUtc = spoolRecord.ReceivedAtUtc,
-                    PayloadSize = checked((uint)spoolRecord.Payload.Length),
-                    Payload = spoolRecord.Payload
-                };
-
-                batch.Add(rawEvent);
-                batchPayloadBytes += spoolRecord.Payload.Length;
-
-                if (batch.Count >= MaximumBatchRecords ||
-                    batchPayloadBytes >= MaximumBatchPayloadBytes)
-                {
-                    await FlushBatchAsync();
-                }
+                throw;
             }
-
-            await FlushBatchAsync();
-
-            if (recordsRead < checkpointRecordCount)
-            {
-                throw new InvalidDataException(
-                    "Checkpoint points beyond the end of the spool segment.");
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            string processedDirectory = Path.Combine(
-                _spoolDirectory, "Processed");
-
-            Directory.CreateDirectory(processedDirectory);
-
-            string destinationPath = Path.Combine(
-                processedDirectory,
-                Path.GetFileName(segmentPath));
-
-            File.Move(segmentPath, destinationPath);
-
-            if (File.Exists(checkpointPath))
-                File.Delete(checkpointPath);
-
-            _logger.LogInformation(
-                "Completed segment {Segment}. " +
-                "Raw messages: {RawCount}, raw records inserted: {RawInserted}, " +
-                "listing records: {ListingCount}, sale records: {SaleCount}.",
-                Path.GetFileName(segmentPath),
-                recordsRead,
-                recordsInserted,
-                listingRecordsInserted,
-                saleRecordsInserted);
         }
     }
 }

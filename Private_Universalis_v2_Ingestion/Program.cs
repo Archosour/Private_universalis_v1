@@ -1218,7 +1218,8 @@ if (args.Contains("--test-structured-uncertain-insert",
 // Recover interrupted spool segments before ingestion starts.
 // This must happen before the hosted services are started.
 
-var recovery = new SpoolRecovery();
+var recovery = new SpoolRecovery(
+    host.Services.GetRequiredService<ILogger<SpoolRecovery>>());
 
 var recoveryResults = await recovery.RecoverDirectoryAsync(
     ingestionOptions.SpoolDirectory);

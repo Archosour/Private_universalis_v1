@@ -1,5 +1,7 @@
 ﻿using ClickHouse.Driver;
+using Microsoft.Extensions.Logging;
 using Private_Universalis_v2_Contracts.Events;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -8,17 +10,18 @@ namespace Private_Universalis_v2_Storage.Events
     public sealed class RawEventWriter
     {
         private readonly ClickHouseClient _client;
+        private readonly ILogger<RawEventWriter> _logger;
 
         private const string TableName = "universalis.raw_events";
 
         private static readonly string[] Columns =
         [
             "event_id",
-        "connection_id",
-        "sequence_number",
-        "received_at",
-        "payload_size",
-        "payload"
+            "connection_id",
+            "sequence_number",
+            "received_at",
+            "payload_size",
+            "payload"
         ];
 
         private static readonly InsertOptions InsertSettings = new()
@@ -36,9 +39,12 @@ namespace Private_Universalis_v2_Storage.Events
             }
         };
 
-        public RawEventWriter(ClickHouseClient client)
+        public RawEventWriter(
+            ClickHouseClient client,
+            ILogger<RawEventWriter> logger)
         {
             _client = client;
+            _logger = logger;
         }
 
         public async Task<long> InsertBatchAsync(
@@ -49,58 +55,105 @@ namespace Private_Universalis_v2_Storage.Events
             if (events.Count == 0)
                 return 0;
 
-            var rows = new List<object[]>(events.Count);
+            var stopwatch = Stopwatch.StartNew();
 
-            foreach (var record in events)
+            long totalPayloadBytes = 0;
+
+            try
             {
-                if (record.EventId == Guid.Empty)
-                    throw new ArgumentException("Event ID cannot be empty.");
+                var rows = new List<object[]>(events.Count);
 
-                if (record.ConnectionId == Guid.Empty)
-                    throw new ArgumentException("Connection ID cannot be empty.");
-
-                if (record.ReceivedAtUtc.Kind != DateTimeKind.Utc)
-                    throw new ArgumentException(
-                        "ReceivedAtUtc must have DateTimeKind.Utc.");
-
-                if (record.Payload.Length > 16 * 1024 * 1024)
-                    throw new ArgumentException(
-                        "Payload exceeds the maximum supported size.");
-
-                if (record.PayloadSize != record.Payload.Length)
-                    throw new ArgumentException(
-                        "PayloadSize does not match the actual payload length.");
-
-                rows.Add(
-                [
-                    record.EventId,
-                record.ConnectionId,
-                record.SequenceNumber,
-                record.ReceivedAtUtc,
-                record.PayloadSize,
-                record.Payload
-                ]);
-            }
-
-            string deduplicationToken = CreateBatchToken(events);
-
-            var insertOptions = new InsertOptions
-            {
-                MaxDegreeOfParallelism = 1,
-
-                ColumnTypes = InsertSettings.ColumnTypes,
-
-                CustomSettings = new Dictionary<string, object>
+                foreach (var record in events)
                 {
-                    ["insert_deduplication_token"] = deduplicationToken
-                }
-            };
+                    if (record.EventId == Guid.Empty)
+                        throw new ArgumentException(
+                            "Event ID cannot be empty.");
 
-            return await _client.InsertBinaryAsync(
-                TableName,
-                Columns,
-                rows,
-                insertOptions);
+                    if (record.ConnectionId == Guid.Empty)
+                        throw new ArgumentException(
+                            "Connection ID cannot be empty.");
+
+                    if (record.ReceivedAtUtc.Kind != DateTimeKind.Utc)
+                        throw new ArgumentException(
+                            "ReceivedAtUtc must have DateTimeKind.Utc.");
+
+                    if (record.Payload.Length > 16 * 1024 * 1024)
+                        throw new ArgumentException(
+                            "Payload exceeds the maximum supported size.");
+
+                    if (record.PayloadSize != record.Payload.Length)
+                        throw new ArgumentException(
+                            "PayloadSize does not match the actual payload length.");
+
+                    totalPayloadBytes += record.Payload.Length;
+
+                    rows.Add(
+                    [
+                        record.EventId,
+                        record.ConnectionId,
+                        record.SequenceNumber,
+                        record.ReceivedAtUtc,
+                        record.PayloadSize,
+                        record.Payload
+                    ]);
+                }
+
+                string deduplicationToken = CreateBatchToken(events);
+
+                var insertOptions = new InsertOptions
+                {
+                    MaxDegreeOfParallelism = 1,
+
+                    ColumnTypes = InsertSettings.ColumnTypes,
+
+                    CustomSettings = new Dictionary<string, object>
+                    {
+                        ["insert_deduplication_token"] = deduplicationToken
+                    }
+                };
+
+                _logger.LogDebug(
+                    "Inserting raw event batch into ClickHouse. " +
+                    "Records: {RecordCount}, payload: {PayloadMB:N2} MB, " +
+                    "deduplication token: {DeduplicationToken}.",
+                    events.Count,
+                    totalPayloadBytes / 1024d / 1024d,
+                    deduplicationToken);
+
+                long inserted = await _client.InsertBinaryAsync(
+                    TableName,
+                    Columns,
+                    rows,
+                    insertOptions);
+
+                stopwatch.Stop();
+
+                _logger.LogInformation(
+                    "Raw event batch inserted successfully. " +
+                    "Records: {RecordCount}, inserted: {InsertedCount}, " +
+                    "payload: {PayloadMB:N2} MB, duration: {Duration}.",
+                    events.Count,
+                    inserted,
+                    totalPayloadBytes / 1024d / 1024d,
+                    stopwatch.Elapsed);
+
+                return inserted;
+            }
+            catch (Exception exception)
+            {
+                stopwatch.Stop();
+
+                _logger.LogError(
+                    exception,
+                    "Raw event batch insertion into ClickHouse failed. " +
+                    "Records: {RecordCount}, payload: {PayloadMB:N2} MB, " +
+                    "duration: {Duration}.",
+                    events.Count,
+                    totalPayloadBytes / 1024d / 1024d,
+                    stopwatch.Elapsed);
+
+                throw;
+            }
         }
 
         private static string CreateBatchToken(
@@ -109,7 +162,8 @@ namespace Private_Universalis_v2_Storage.Events
             using var hash = IncrementalHash.CreateHash(
                 HashAlgorithmName.SHA256);
 
-            hash.AppendData(Encoding.UTF8.GetBytes("universalis-spool-v1"));
+            hash.AppendData(
+                Encoding.UTF8.GetBytes("universalis-spool-v1"));
 
             foreach (var record in events)
             {
@@ -122,5 +176,4 @@ namespace Private_Universalis_v2_Storage.Events
             return $"spool-v1-{Convert.ToHexString(digest)}";
         }
     }
-
 }
